@@ -1,6 +1,7 @@
 {
   "info": {
     "name": "Interview Hub API",
+    "description": "Complete production API collection for Interview Hub - Auth, Companies, Experiences, and Admin Moderation",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -8,124 +9,257 @@
       "name": "Auth",
       "item": [
         {
-          "name": "New Request",
+          "name": "Register Student",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n    \"name\": \"test\",\r\n    \"email\": \"test@gmail3.com\",\r\n    \"password\": \"123456\",\r\n    \"branch\": \"CSE\",\r\n    \"graduationYear\": \"2027\"\r\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "raw": "{\n  \"name\": \"Test Student\",\n  \"email\": \"newstudent@example.com\",\n  \"password\": \"password123\",\n  \"branch\": \"Computer Science\",\n  \"graduationYear\": 2026\n}"
             },
-            "url": {
-              "raw": "{{baseUrl}}/auth/register",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "register"
-              ]
-            }
-          },
-          "response": []
+            "url": { "raw": "{{baseUrl}}/auth/register", "host": ["{{baseUrl}}"], "path": ["auth", "register"] }
+          }
         },
         {
-          "name": "New Request",
+          "name": "Login (Student)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const res = pm.response.json();\r\nif (res.token) {\r\n  if (res.user.role === \"admin\") {\r\n    pm.environment.set(\"adminToken\", res.token);\r\n  } else {\r\n    pm.environment.set(\"token\", res.token);\r\n  }\r\n}"
+                  "const res = pm.response.json();",
+                  "if (res.token) {",
+                  "  pm.environment.set('token', res.token);",
+                  "}"
                 ]
               }
             }
           ],
           "request": {
             "method": "POST",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": ""
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"arjun@example.com\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] }
+          }
+        },
+        {
+          "name": "Login (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.token) {",
+                  "  pm.environment.set('adminToken', res.token);",
+                  "}"
+                ]
               }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@interviewhub.com\",\n  \"password\": \"adminpassword123\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] }
+          }
+        },
+        {
+          "name": "Get Current User Profile (/me)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/auth/me", "host": ["{{baseUrl}}"], "path": ["auth", "me"] }
+          }
+        },
+        {
+          "name": "Update Profile",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n    \"email\": \"test@gmail3.com\",\r\n    \"password\":\"123456\"\r\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "raw": "{\n  \"name\": \"Arjun Sharma Updated\",\n  \"branch\": \"CSE AI & ML\",\n  \"graduationYear\": 2025\n}"
             },
-            "url": {
-              "raw": "{{baseUrl}}/auth/login",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "login"
-              ]
-            }
-          },
-          "response": []
+            "url": { "raw": "{{baseUrl}}/auth/profile", "host": ["{{baseUrl}}"], "path": ["auth", "profile"] }
+          }
         },
         {
-          "name": "New Request",
+          "name": "Update Password",
           "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": ""
-            }
-          },
-          "response": []
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"password123\",\n  \"newPassword\": \"newpassword123\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/password", "host": ["{{baseUrl}}"], "path": ["auth", "password"] }
+          }
         }
       ]
     },
     {
-      "name": "Admin",
-      "item": []
-    },
-    {
-      "name": "User",
-      "item": []
+      "name": "Companies",
+      "item": [
+        {
+          "name": "Get All Companies",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/companies", "host": ["{{baseUrl}}"], "path": ["companies"] }
+          }
+        },
+        {
+          "name": "Get Company By Slug",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/companies/google", "host": ["{{baseUrl}}"], "path": ["companies", "google"] }
+          }
+        },
+        {
+          "name": "Create Company (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Netflix\",\n  \"type\": \"product\",\n  \"logo\": \"https://upload.wikimedia.org/wikipedia/commons/0/08/Netflix_2015_logo.svg\",\n  \"description\": \"Global streaming entertainment service\",\n  \"location\": \"Los Gatos, CA, Remote\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/companies", "host": ["{{baseUrl}}"], "path": ["companies"] }
+          }
+        }
+      ]
     },
     {
       "name": "Experiences",
-      "item": []
-    },
-    {
-      "name": "Companies",
-      "item": []
-    },
-    {
-      "name": "Health check",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": ""
+      "item": [
+        {
+          "name": "Get Approved Experiences (Search & Filter)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/experiences?limit=10&page=1&sort=newest",
+              "host": ["{{baseUrl}}"],
+              "path": ["experiences"],
+              "query": [
+                { "key": "limit", "value": "10" },
+                { "key": "page", "value": "1" },
+                { "key": "sort", "value": "newest" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get My Submissions",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/experiences/my", "host": ["{{baseUrl}}"], "path": ["experiences", "my"] }
+          }
+        },
+        {
+          "name": "Submit New Experience",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"company\": \"6b086ce1961fb7819627a0aa\",\n  \"role\": \"Software Engineer\",\n  \"year\": 2025,\n  \"offerType\": \"fulltime\",\n  \"result\": \"selected\",\n  \"overallDifficulty\": 4,\n  \"tips\": \"Master dynamic programming and system design basics.\",\n  \"isAnonymous\": false,\n  \"rounds\": [\n    {\n      \"type\": \"technical\",\n      \"duration\": 60,\n      \"difficulty\": 4,\n      \"description\": \"DSA problem solving on Binary Trees and Graphs\",\n      \"questions\": [\"Serialize and deserialize binary tree\"]\n    }\n  ]\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/experiences", "host": ["{{baseUrl}}"], "path": ["experiences"] }
+          }
+        },
+        {
+          "name": "Toggle Upvote Experience",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/experiences/{{experienceId}}/upvote",
+              "host": ["{{baseUrl}}"],
+              "path": ["experiences", "{{experienceId}}", "upvote"]
+            }
+          }
         }
-      },
-      "response": []
+      ]
+    },
+    {
+      "name": "Admin Moderation",
+      "item": [
+        {
+          "name": "Get Platform Stats",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": { "raw": "{{baseUrl}}/admin/stats", "host": ["{{baseUrl}}"], "path": ["admin", "stats"] }
+          }
+        },
+        {
+          "name": "Get Pending Experiences",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/admin/experiences?status=pending",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "experiences"],
+              "query": [{ "key": "status", "value": "pending" }]
+            }
+          }
+        },
+        {
+          "name": "Approve / Reject Experience",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"approved\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/experiences/{{experienceId}}/status",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "experiences", "{{experienceId}}", "status"]
+            }
+          }
+        },
+        {
+          "name": "Get Users List",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": { "raw": "{{baseUrl}}/admin/users", "host": ["{{baseUrl}}"], "path": ["admin", "users"] }
+          }
+        }
+      ]
     }
   ],
-  "auth": {
-    "type": "bearer",
-    "bearer": [
-      {
-        "key": "token",
-        "value": "{{token}}",
-        "type": "string"
-      }
-    ]
-  }
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api", "type": "string" },
+    { "key": "token", "value": "", "type": "string" },
+    { "key": "adminToken", "value": "", "type": "string" },
+    { "key": "experienceId", "value": "", "type": "string" }
+  ]
 }

@@ -6,21 +6,33 @@ const companySchema = new mongoose.Schema(
             type: String,
             required: true,
             unique: true,
-            trim: true
+            trim: true,
         },
         slug: {
             type: String,
             unique: true,
-            lowercase: true
+            lowercase: true,
         },
         logo: {
             type: String,
-            trim: true
+            trim: true,
         },
         type: {
             type: String,
             enum: ["product", "service", "startup"],
-            default: "product"
+            default: "product",
+        },
+        description: {
+            type: String,
+            trim: true,
+        },
+        website: {
+            type: String,
+            trim: true,
+        },
+        location: {
+            type: String,
+            trim: true,
         },
     },
     { timestamps: true }
@@ -32,7 +44,7 @@ companySchema.pre("validate", function () {
             .toLowerCase()
             .trim()
             .replace(/[^a-z0-9]+/g, "-")
-            .replace(/^(-|-)$/g, "");
+            .replace(/^-+|-+$/g, "");
     }
 });
 

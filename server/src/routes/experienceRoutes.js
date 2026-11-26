@@ -2,19 +2,29 @@ import express from "express";
 import {
     createExperience,
     getExperiences,
+    getMyExperiences,
     getExperienceById,
     updateExperience,
     deleteExperience,
+    toggleUpvote,
 } from "../controllers/experienceController.js";
-import { protect } from "../middleware/auth.js";
+import { protect, optionalAuth } from "../middleware/auth.js";
 
 const router = express.Router();
 
-router.route("/").get(getExperiences).post(protect, createExperience);
+router
+    .route("/")
+    .get(optionalAuth, getExperiences)
+    .post(protect, createExperience);
+
+router.get("/my", protect, getMyExperiences);
+
 router
     .route("/:id")
-    .get(getExperienceById)
+    .get(optionalAuth, getExperienceById)
     .put(protect, updateExperience)
     .delete(protect, deleteExperience);
+
+router.post("/:id/upvote", protect, toggleUpvote);
 
 export default router;

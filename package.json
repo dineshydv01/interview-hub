@@ -1,0 +1,24 @@
+{
+  "name": "interview-hub",
+  "version": "1.0.0",
+  "description": "Full-stack platform for real tech interview experiences, rounds breakdown, and question banks",
+  "private": true,
+  "scripts": {
+    "server": "npm run dev --prefix server",
+    "client": "npm run dev --prefix client",
+    "seed": "npm run seed --prefix server",
+    "build": "npm run build --prefix client",
+    "test:api": "node server/src/test-api.js"
+  },
+  "keywords": [
+    "interview-prep",
+    "placement",
+    "full-stack",
+    "react",
+    "nodejs",
+    "express",
+    "mongodb"
+  ],
+  "author": "",
+  "license": "MIT"
+}
