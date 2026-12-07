@@ -1,7 +1,6 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import {
-  Building2,
   Calendar,
   ThumbsUp,
   Share2,
@@ -11,15 +10,17 @@ import {
   User,
   GraduationCap,
   Lightbulb,
-  Clock,
   Layers,
 } from "lucide-react";
 import api from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { ResultBadge, OfferTypeBadge, StatusBadge } from "../components/common/Badge";
 import { DifficultyStars } from "../components/common/DifficultyStars";
+import { CompanyLogo } from "../components/common/CompanyLogo";
 import { RoundItem } from "../components/experience/RoundItem";
 import { LoadingSpinner } from "../components/common/LoadingSpinner";
+import { ErrorState } from "../components/common/ErrorState";
+import { Button } from "../components/common/Button";
 import { Toast } from "../components/common/Toast";
 
 export const ExperienceDetailPage = () => {
@@ -29,26 +30,37 @@ export const ExperienceDetailPage = () => {
 
   const [experience, setExperience] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState("");
+  const [notFound, setNotFound] = useState(false);
   const [toast, setToast] = useState({ message: "", type: "success" });
   const [upvoted, setUpvoted] = useState(false);
   const [upvoteCount, setUpvoteCount] = useState(0);
 
-  useEffect(() => {
-    const fetchExperience = async () => {
-      try {
-        const res = await api.get(`/experiences/${id}`);
-        setExperience(res.data);
-        setUpvoted(res.data.hasUpvoted || false);
-        setUpvoteCount(res.data.upvoteCount || 0);
-      } catch (err) {
-        console.error("Fetch detail error:", err);
-      } finally {
-        setLoading(false);
+  const fetchExperience = useCallback(async () => {
+    setLoading(true);
+    setFetchError("");
+    setNotFound(false);
+    try {
+      const res = await api.get(`/experiences/${id}`);
+      setExperience(res.data);
+      setUpvoted(res.data.hasUpvoted || false);
+      setUpvoteCount(res.data.upvoteCount || 0);
+    } catch (err) {
+      if (err.response?.status === 404) {
+        setNotFound(true);
+      } else {
+        setFetchError(
+          err.response?.data?.message || "Failed to load interview experience."
+        );
       }
-    };
-
-    fetchExperience();
+    } finally {
+      setLoading(false);
+    }
   }, [id]);
+
+  useEffect(() => {
+    fetchExperience();
+  }, [fetchExperience]);
 
   const handleUpvote = async () => {
     if (!isAuthenticated) {
@@ -71,9 +83,13 @@ export const ExperienceDetailPage = () => {
     }
   };
 
-  const handleShare = () => {
-    navigator.clipboard.writeText(window.location.href);
-    setToast({ message: "Link copied to clipboard!", type: "success" });
+  const handleShare = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setToast({ message: "Link copied to clipboard!", type: "success" });
+    } catch {
+      setToast({ message: "Unable to copy link automatically.", type: "info" });
+    }
   };
 
   const handleDelete = async () => {
@@ -93,20 +109,27 @@ export const ExperienceDetailPage = () => {
     return <LoadingSpinner fullPage text="Loading interview details..." />;
   }
 
-  if (!experience) {
+  if (fetchError) {
     return (
-      <div className="max-w-2xl mx-auto py-16 px-4 text-center">
-        <h2 className="text-2xl font-bold text-slate-800 mb-2">Experience not found</h2>
-        <p className="text-slate-500 mb-6">
-          This review might have been removed, or is currently awaiting moderator approval.
-        </p>
-        <Link
-          to="/experiences"
-          className="inline-flex items-center px-4 py-2 bg-brand-600 text-white rounded-lg font-semibold"
-        >
-          <ArrowLeft className="w-4 h-4 mr-2" />
-          Back to Experiences
-        </Link>
+      <div className="max-w-3xl mx-auto px-4 py-16">
+        <ErrorState message={fetchError} onRetry={fetchExperience} />
+      </div>
+    );
+  }
+
+  if (notFound || !experience) {
+    return (
+      <div className="max-w-xl mx-auto py-16 px-4 text-center">
+        <div className="bg-surface rounded-2xl border border-line p-8 shadow-card">
+          <h2 className="text-2xl font-bold text-ink mb-2">Experience not found</h2>
+          <p className="text-sm text-ink-secondary mb-6 leading-relaxed">
+            This review might have been removed, or is currently awaiting moderator approval.
+          </p>
+          <Button to="/experiences" variant="primary" size="md">
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back to Experiences</span>
+          </Button>
+        </div>
       </div>
     );
   }
@@ -126,36 +149,30 @@ export const ExperienceDetailPage = () => {
       <div>
         <Link
           to="/experiences"
-          className="inline-flex items-center text-sm font-semibold text-slate-500 hover:text-brand-600 transition"
+          className="inline-flex items-center text-sm font-medium text-ink-secondary hover:text-brand-600 transition"
         >
           <ArrowLeft className="w-4 h-4 mr-1.5" />
           Back to all experiences
         </Link>
       </div>
 
-      {/* Main Experience Header Banner */}
-      <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-6 border-b border-slate-100 gap-4">
-          <div className="flex items-center space-x-4">
-            {experience.company?.logo ? (
-              <img
-                src={experience.company.logo}
-                alt={experience.company.name}
-                className="w-16 h-16 object-contain rounded-2xl p-2 bg-slate-50 border border-slate-200 flex-shrink-0"
-              />
-            ) : (
-              <div className="w-16 h-16 rounded-2xl bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-400 flex-shrink-0">
-                <Building2 className="w-8 h-8" />
-              </div>
-            )}
+      {/* Main Experience Header Card */}
+      <section className="bg-surface rounded-2xl border border-line p-6 sm:p-8 shadow-card">
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between pb-6 border-b border-slate-100 gap-4">
+          <div className="flex items-start space-x-4">
+            <CompanyLogo
+              src={experience.company?.logo}
+              name={experience.company?.name || "Company"}
+              size="lg"
+            />
             <div>
               <Link
                 to={`/companies/${experience.company?.slug || ""}`}
-                className="text-sm font-bold text-slate-500 hover:text-brand-600 transition"
+                className="text-sm font-medium text-brand-600 hover:text-brand-700 transition"
               >
                 {experience.company?.name || "Company"}
               </Link>
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+              <h1 className="text-[26px] sm:text-[32px] font-bold text-ink tracking-tight leading-tight mt-0.5">
                 {experience.role}
               </h1>
             </div>
@@ -170,137 +187,138 @@ export const ExperienceDetailPage = () => {
           </div>
         </div>
 
-        {/* Quick Highlights Bar */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-6 text-sm">
+        {/* Metadata Bar */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-5 pt-6">
           <div>
-            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-1">
+            <span className="text-xs font-semibold text-ink-muted uppercase tracking-wider block mb-1.5">
               Interview Year
             </span>
-            <div className="flex items-center font-bold text-slate-800">
+            <div className="flex items-center text-sm font-semibold text-ink">
               <Calendar className="w-4 h-4 mr-1.5 text-brand-600" />
               {experience.year}
             </div>
           </div>
 
           <div>
-            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-1">
+            <span className="text-xs font-semibold text-ink-muted uppercase tracking-wider block mb-1.5">
               Overall Difficulty
             </span>
             <DifficultyStars difficulty={experience.overallDifficulty} size="sm" />
           </div>
 
           <div>
-            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-1">
+            <span className="text-xs font-semibold text-ink-muted uppercase tracking-wider block mb-1.5">
               Total Rounds
             </span>
-            <div className="flex items-center font-bold text-slate-800">
-              <Layers className="w-4 h-4 mr-1.5 text-indigo-600" />
-              {experience.rounds?.length || 0} Rounds
+            <div className="flex items-center text-sm font-semibold text-ink">
+              <Layers className="w-4 h-4 mr-1.5 text-accent-600" />
+              {experience.rounds?.length || 0}{" "}
+              {(experience.rounds?.length || 0) === 1 ? "Round" : "Rounds"}
             </div>
           </div>
 
           <div>
-            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-1">
+            <span className="text-xs font-semibold text-ink-muted uppercase tracking-wider block mb-1.5">
               Candidate
             </span>
             {experience.isAnonymous || !experience.author ? (
-              <div className="flex items-center font-medium text-slate-500">
-                <User className="w-4 h-4 mr-1.5 text-slate-400" />
+              <div className="flex items-center text-sm font-medium text-ink-secondary">
+                <User className="w-4 h-4 mr-1.5 text-ink-muted" />
                 Anonymous
               </div>
             ) : (
-              <div className="flex items-center font-bold text-slate-800">
+              <div className="flex items-center text-sm font-semibold text-ink">
                 <GraduationCap className="w-4 h-4 mr-1.5 text-brand-600" />
-                {experience.author.name}
+                <span className="truncate">{experience.author.name}</span>
               </div>
             )}
           </div>
         </div>
 
-        {/* Action Buttons Bar */}
-        <div className="mt-8 pt-6 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center space-x-3">
-            <button
+        {/* Actions Bar */}
+        <div className="mt-7 pt-5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center space-x-2.5">
+            <Button
+              type="button"
+              variant={upvoted ? "primary" : "secondary"}
+              size="sm"
               onClick={handleUpvote}
-              className={`inline-flex items-center space-x-2 px-4 py-2 rounded-xl text-sm font-semibold transition ${
-                upvoted
-                  ? "bg-brand-600 text-white shadow-md shadow-brand-500/20"
-                  : "bg-slate-100 hover:bg-slate-200 text-slate-700"
-              }`}
+              aria-pressed={upvoted}
             >
               <ThumbsUp className={`w-4 h-4 ${upvoted ? "fill-white" : ""}`} />
               <span>{upvoted ? "Upvoted" : "Upvote"}</span>
-              <span className="px-1.5 py-0.5 rounded-md bg-black/10 text-xs ml-1">
+              <span
+                className={`px-1.5 py-0.5 rounded text-xs tabular-nums ${
+                  upvoted ? "bg-white/20 text-white" : "bg-slate-100 text-ink"
+                }`}
+              >
                 {upvoteCount}
               </span>
-            </button>
+            </Button>
 
-            <button
-              onClick={handleShare}
-              className="inline-flex items-center space-x-2 px-4 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-semibold rounded-xl shadow-sm transition"
-            >
-              <Share2 className="w-4 h-4 text-slate-500" />
+            <Button type="button" variant="secondary" size="sm" onClick={handleShare}>
+              <Share2 className="w-4 h-4 text-ink-secondary" />
               <span>Share</span>
-            </button>
+            </Button>
           </div>
 
           {canModify && (
             <div className="flex items-center space-x-2">
               {isOwner && (
-                <Link
+                <Button
                   to={`/experiences/edit/${experience._id}`}
-                  className="inline-flex items-center space-x-1.5 px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition"
+                  variant="secondary"
+                  size="sm"
                 >
                   <Edit className="w-3.5 h-3.5" />
                   <span>Edit</span>
-                </Link>
+                </Button>
               )}
-              <button
-                onClick={handleDelete}
-                className="inline-flex items-center space-x-1.5 px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold rounded-xl transition"
-              >
+              <Button type="button" variant="danger-soft" size="sm" onClick={handleDelete}>
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>Delete</span>
-              </button>
+              </Button>
             </div>
           )}
         </div>
-      </div>
+      </section>
 
-      {/* Preparation Advice & Tips Section */}
+      {/* Preparation Tips Callout */}
       {experience.tips && (
-        <div className="bg-amber-50/70 border border-amber-200/80 rounded-3xl p-6 sm:p-8">
-          <div className="flex items-center space-x-3 mb-3">
-            <div className="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center flex-shrink-0 shadow-sm">
+        <section className="bg-amber-50/70 border border-amber-200/80 rounded-2xl p-6 sm:p-7">
+          <div className="flex items-start space-x-3.5">
+            <div className="w-9 h-9 rounded-xl bg-semantic-warning text-white flex items-center justify-center flex-shrink-0 shadow-sm mt-0.5">
               <Lightbulb className="w-5 h-5" />
             </div>
-            <h3 className="text-lg font-bold text-amber-950">
-              Candidate Preparation Advice & Tips
-            </h3>
+            <div className="space-y-1.5">
+              <h2 className="text-lg font-semibold text-amber-950">
+                Candidate Preparation Tips
+              </h2>
+              <p className="text-[15px] text-amber-950/90 leading-relaxed whitespace-pre-line">
+                {experience.tips}
+              </p>
+            </div>
           </div>
-          <p className="text-slate-800 text-sm sm:text-base leading-relaxed whitespace-pre-line pl-12 font-medium">
-            {experience.tips}
-          </p>
-        </div>
+        </section>
       )}
 
-      {/* Rounds Breakdown */}
-      <div className="space-y-6">
+      {/* Interview Rounds Timeline */}
+      <section className="space-y-5">
         <div>
-          <h2 className="text-2xl font-extrabold text-slate-900 tracking-tight">
+          <h2 className="text-2xl font-bold text-ink tracking-tight">
             Interview Rounds Breakdown
           </h2>
-          <p className="text-slate-500 text-sm mt-0.5">
-            Step-by-step description of questions and assessments encountered
+          <p className="text-sm text-ink-secondary mt-0.5">
+            Chronological summary of stages and questions encountered
           </p>
         </div>
 
-        <div className="space-y-4">
+        <div className="relative space-y-5 before:hidden sm:before:block before:absolute before:left-[13px] before:top-8 before:bottom-8 before:w-px before:bg-line">
           {experience.rounds?.map((round, idx) => (
             <RoundItem key={idx} round={round} index={idx} />
           ))}
         </div>
-      </div>
+      </section>
     </div>
   );
 };

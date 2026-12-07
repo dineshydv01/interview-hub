@@ -1,7 +1,6 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
-  ShieldAlert,
-  Layers,
+  ShieldCheck,
   Building2,
   Users,
   CheckCircle2,
@@ -11,31 +10,36 @@ import {
   Plus,
   Trash2,
   Edit,
-  ExternalLink,
-  RotateCcw,
 } from "lucide-react";
 import api from "../api/client";
 import { StatusBadge, ResultBadge, CompanyTypeBadge } from "../components/common/Badge";
+import { CompanyLogo } from "../components/common/CompanyLogo";
 import { LoadingSpinner } from "../components/common/LoadingSpinner";
 import { Toast } from "../components/common/Toast";
 import { EmptyState } from "../components/common/EmptyState";
+import { ErrorState } from "../components/common/ErrorState";
+import { Button } from "../components/common/Button";
+import { Modal } from "../components/common/Modal";
+import { FormField, Input, Select, Textarea } from "../components/common/FormControls";
 
 export const AdminDashboardPage = () => {
-  const [activeTab, setActiveTab] = useState("reviews"); // "reviews" | "companies" | "users"
+  const [activeTab, setActiveTab] = useState("reviews");
   const [stats, setStats] = useState(null);
   const [loadingStats, setLoadingStats] = useState(true);
 
-  // Reviews Tab state
+  // Reviews Tab
   const [reviewStatus, setReviewStatus] = useState("pending");
   const [experiences, setExperiences] = useState([]);
   const [loadingReviews, setLoadingReviews] = useState(true);
+  const [reviewsError, setReviewsError] = useState("");
   const [selectedExperience, setSelectedExperience] = useState(null);
-  const [rejectionModal, setRejectionModal] = useState(null); // experience object
+  const [rejectionModal, setRejectionModal] = useState(null);
   const [rejectionReason, setRejectionReason] = useState("");
 
-  // Companies Tab state
+  // Companies Tab
   const [companies, setCompanies] = useState([]);
   const [loadingCompanies, setLoadingCompanies] = useState(true);
+  const [companiesError, setCompaniesError] = useState("");
   const [showCompanyModal, setShowCompanyModal] = useState(false);
   const [editingCompany, setEditingCompany] = useState(null);
   const [companyForm, setCompanyForm] = useState({
@@ -47,13 +51,15 @@ export const AdminDashboardPage = () => {
     location: "",
   });
 
-  // Users Tab state
+  // Users Tab
   const [users, setUsers] = useState([]);
   const [loadingUsers, setLoadingUsers] = useState(false);
+  const [usersError, setUsersError] = useState("");
 
   const [toast, setToast] = useState({ message: "", type: "success" });
 
-  const fetchStats = async () => {
+  const fetchStats = useCallback(async () => {
+    setLoadingStats(true);
     try {
       const res = await api.get("/admin/stats");
       setStats(res.data);
@@ -62,59 +68,61 @@ export const AdminDashboardPage = () => {
     } finally {
       setLoadingStats(false);
     }
-  };
+  }, []);
 
-  const fetchReviews = async () => {
+  const fetchReviews = useCallback(async () => {
     setLoadingReviews(true);
+    setReviewsError("");
     try {
       const res = await api.get(`/admin/experiences?status=${reviewStatus}&limit=30`);
       setExperiences(res.data.experiences || []);
     } catch (err) {
-      console.error("Error fetching reviews:", err);
+      setReviewsError(err.response?.data?.message || "Failed to load review queue.");
     } finally {
       setLoadingReviews(false);
     }
-  };
+  }, [reviewStatus]);
 
-  const fetchCompanies = async () => {
+  const fetchCompanies = useCallback(async () => {
     setLoadingCompanies(true);
+    setCompaniesError("");
     try {
       const res = await api.get("/companies");
       setCompanies(res.data || []);
     } catch (err) {
-      console.error("Error fetching companies:", err);
+      setCompaniesError(err.response?.data?.message || "Failed to load companies.");
     } finally {
       setLoadingCompanies(false);
     }
-  };
+  }, []);
 
-  const fetchUsers = async () => {
+  const fetchUsers = useCallback(async () => {
     setLoadingUsers(true);
+    setUsersError("");
     try {
       const res = await api.get("/admin/users");
       setUsers(res.data || []);
     } catch (err) {
-      console.error("Error fetching users:", err);
+      setUsersError(err.response?.data?.message || "Failed to load users.");
     } finally {
       setLoadingUsers(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchStats();
-  }, []);
+  }, [fetchStats]);
 
   useEffect(() => {
     if (activeTab === "reviews") fetchReviews();
     if (activeTab === "companies") fetchCompanies();
     if (activeTab === "users") fetchUsers();
-  }, [activeTab, reviewStatus]);
+  }, [activeTab, fetchReviews, fetchCompanies, fetchUsers]);
 
-  // Review Actions
   const handleApprove = async (expId) => {
     try {
       await api.put(`/admin/experiences/${expId}/status`, { status: "approved" });
-      setToast({ message: "Experience approved and published successfully!", type: "success" });
+      setToast({ message: "Experience approved and published!", type: "success" });
       fetchReviews();
       fetchStats();
       if (selectedExperience?._id === expId) setSelectedExperience(null);
@@ -133,18 +141,16 @@ export const AdminDashboardPage = () => {
         status: "rejected",
         rejectionReason: rejectionReason.trim(),
       });
-      setToast({ message: "Experience marked as rejected with feedback.", type: "info" });
+      setToast({ message: "Experience rejected with feedback.", type: "info" });
       setRejectionModal(null);
       setRejectionReason("");
       fetchReviews();
       fetchStats();
-      if (selectedExperience?._id === rejectionModal._id) setSelectedExperience(null);
     } catch (err) {
       setToast({ message: err.response?.data?.message || "Failed to reject", type: "error" });
     }
   };
 
-  // Company Actions
   const handleSaveCompany = async (e) => {
     e.preventDefault();
     if (!companyForm.name.trim()) {
@@ -161,7 +167,14 @@ export const AdminDashboardPage = () => {
       }
       setShowCompanyModal(false);
       setEditingCompany(null);
-      setCompanyForm({ name: "", logo: "", type: "product", description: "", website: "", location: "" });
+      setCompanyForm({
+        name: "",
+        logo: "",
+        type: "product",
+        description: "",
+        website: "",
+        location: "",
+      });
       fetchCompanies();
       fetchStats();
     } catch (err) {
@@ -177,7 +190,10 @@ export const AdminDashboardPage = () => {
       fetchCompanies();
       fetchStats();
     } catch (err) {
-      setToast({ message: err.response?.data?.message || "Failed to delete company", type: "error" });
+      setToast({
+        message: err.response?.data?.message || "Failed to delete company",
+        type: "error",
+      });
     }
   };
 
@@ -202,88 +218,100 @@ export const AdminDashboardPage = () => {
       />
 
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-6 border-b border-slate-200 gap-4">
-        <div>
-          <div className="flex items-center space-x-2">
-            <ShieldAlert className="w-6 h-6 text-amber-500" />
-            <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">
-              Administrator Moderation Portal
-            </h1>
+      <div className="pb-6 border-b border-line">
+        <div className="flex items-center space-x-2.5">
+          <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200/80 text-semantic-warning flex items-center justify-center flex-shrink-0">
+            <ShieldCheck className="w-5 h-5" />
           </div>
-          <p className="text-slate-500 text-sm mt-1">
-            Review submitted student experiences, manage company profiles, and oversee user roles
-          </p>
+          <div>
+            <h1 className="text-[26px] sm:text-[32px] font-bold text-ink tracking-tight leading-tight">
+              Admin Moderation Portal
+            </h1>
+            <p className="text-ink-secondary text-sm mt-0.5">
+              Review student submissions, manage company profiles, and oversee user roles
+            </p>
+          </div>
         </div>
       </div>
 
-      {/* Stat Cards Overview */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-          <span className="text-xs font-bold text-amber-700 uppercase tracking-wider block mb-1">
+      {/* Stat Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-surface rounded-2xl border border-line p-5 shadow-card">
+          <span className="text-xs font-semibold text-amber-700 uppercase tracking-wider block mb-2">
             Pending Reviews
           </span>
-          <div className="flex items-center text-3xl font-black text-amber-600">
-            <Clock className="w-6 h-6 mr-2 text-amber-500" />
-            {stats?.pendingReviews || 0}
+          <div className="flex items-center text-2xl sm:text-3xl font-bold text-semantic-warning tabular-nums">
+            <Clock className="w-6 h-6 mr-2.5" />
+            {loadingStats ? "—" : stats?.pendingReviews ?? 0}
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-          <span className="text-xs font-bold text-emerald-700 uppercase tracking-wider block mb-1">
+        <div className="bg-surface rounded-2xl border border-line p-5 shadow-card">
+          <span className="text-xs font-semibold text-emerald-700 uppercase tracking-wider block mb-2">
             Approved & Live
           </span>
-          <div className="flex items-center text-3xl font-black text-emerald-600">
-            <CheckCircle2 className="w-6 h-6 mr-2 text-emerald-500" />
-            {stats?.approvedReviews || 0}
+          <div className="flex items-center text-2xl sm:text-3xl font-bold text-semantic-success tabular-nums">
+            <CheckCircle2 className="w-6 h-6 mr-2.5" />
+            {loadingStats ? "—" : stats?.approvedReviews ?? 0}
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-          <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-1">
+        <div className="bg-surface rounded-2xl border border-line p-5 shadow-card">
+          <span className="text-xs font-semibold text-ink-secondary uppercase tracking-wider block mb-2">
             Total Companies
           </span>
-          <div className="flex items-center text-3xl font-black text-slate-900">
-            <Building2 className="w-6 h-6 mr-2 text-brand-600" />
-            {stats?.totalCompanies || 0}
+          <div className="flex items-center text-2xl sm:text-3xl font-bold text-ink tabular-nums">
+            <Building2 className="w-6 h-6 mr-2.5 text-brand-600" />
+            {loadingStats ? "—" : stats?.totalCompanies ?? 0}
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-          <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-1">
+        <div className="bg-surface rounded-2xl border border-line p-5 shadow-card">
+          <span className="text-xs font-semibold text-ink-secondary uppercase tracking-wider block mb-2">
             Registered Users
           </span>
-          <div className="flex items-center text-3xl font-black text-slate-900">
-            <Users className="w-6 h-6 mr-2 text-indigo-600" />
-            {stats?.totalUsers || 0}
+          <div className="flex items-center text-2xl sm:text-3xl font-bold text-ink tabular-nums">
+            <Users className="w-6 h-6 mr-2.5 text-accent-600" />
+            {loadingStats ? "—" : stats?.totalUsers ?? 0}
           </div>
         </div>
       </div>
 
-      {/* Admin Tab Switcher */}
-      <div className="flex items-center space-x-2 border-b border-slate-200">
+      {/* Navigation Tabs */}
+      <div
+        role="tablist"
+        aria-label="Admin sections"
+        className="flex items-center space-x-2 border-b border-line overflow-x-auto"
+      >
         <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "reviews"}
           onClick={() => setActiveTab("reviews")}
-          className={`flex items-center space-x-2 py-3 px-4 border-b-2 font-bold text-sm transition ${
+          className={`flex items-center space-x-2 py-3 px-4 border-b-2 font-medium text-sm whitespace-nowrap transition ${
             activeTab === "reviews"
               ? "border-brand-600 text-brand-600"
-              : "border-transparent text-slate-500 hover:text-slate-800"
+              : "border-transparent text-ink-secondary hover:text-ink"
           }`}
         >
           <Clock className="w-4 h-4" />
-          <span>Moderation Review Queue</span>
+          <span>Moderation Queue</span>
           {stats?.pendingReviews > 0 && (
-            <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">
+            <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-semibold tabular-nums">
               {stats.pendingReviews}
             </span>
           )}
         </button>
 
         <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "companies"}
           onClick={() => setActiveTab("companies")}
-          className={`flex items-center space-x-2 py-3 px-4 border-b-2 font-bold text-sm transition ${
+          className={`flex items-center space-x-2 py-3 px-4 border-b-2 font-medium text-sm whitespace-nowrap transition ${
             activeTab === "companies"
               ? "border-brand-600 text-brand-600"
-              : "border-transparent text-slate-500 hover:text-slate-800"
+              : "border-transparent text-ink-secondary hover:text-ink"
           }`}
         >
           <Building2 className="w-4 h-4" />
@@ -291,11 +319,14 @@ export const AdminDashboardPage = () => {
         </button>
 
         <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "users"}
           onClick={() => setActiveTab("users")}
-          className={`flex items-center space-x-2 py-3 px-4 border-b-2 font-bold text-sm transition ${
+          className={`flex items-center space-x-2 py-3 px-4 border-b-2 font-medium text-sm whitespace-nowrap transition ${
             activeTab === "users"
               ? "border-brand-600 text-brand-600"
-              : "border-transparent text-slate-500 hover:text-slate-800"
+              : "border-transparent text-ink-secondary hover:text-ink"
           }`}
         >
           <Users className="w-4 h-4" />
@@ -303,11 +334,10 @@ export const AdminDashboardPage = () => {
         </button>
       </div>
 
-      {/* TAB 1: MODERATION REVIEW QUEUE */}
+      {/* TAB 1: MODERATION QUEUE */}
       {activeTab === "reviews" && (
         <div className="space-y-6">
-          {/* Status Filter Pills */}
-          <div className="flex items-center space-x-2">
+          <div className="flex flex-wrap items-center gap-2">
             {[
               { id: "pending", label: "Pending Review" },
               { id: "approved", label: "Approved" },
@@ -316,11 +346,12 @@ export const AdminDashboardPage = () => {
             ].map((st) => (
               <button
                 key={st.id}
+                type="button"
                 onClick={() => setReviewStatus(st.id)}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${
+                className={`px-3.5 py-1.5 rounded-xl text-[13px] font-medium transition min-h-[36px] ${
                   reviewStatus === st.id
-                    ? "bg-slate-900 text-white shadow-sm"
-                    : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"
+                    ? "bg-brand-600 text-white shadow-sm"
+                    : "bg-surface border border-line text-ink-secondary hover:bg-slate-50 hover:text-ink"
                 }`}
               >
                 {st.label}
@@ -328,13 +359,15 @@ export const AdminDashboardPage = () => {
             ))}
           </div>
 
-          {loadingReviews ? (
+          {reviewsError ? (
+            <ErrorState message={reviewsError} onRetry={fetchReviews} />
+          ) : loadingReviews ? (
             <LoadingSpinner text="Loading submissions for moderation..." />
           ) : experiences.length > 0 ? (
-            <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="bg-surface rounded-2xl border border-line shadow-card overflow-hidden">
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 text-slate-500 font-bold uppercase tracking-wider border-b border-slate-200">
+                <table className="w-full text-left text-sm">
+                  <thead className="bg-slate-50 text-ink-secondary text-xs font-semibold uppercase tracking-wider border-b border-line">
                     <tr>
                       <th className="py-3.5 px-4">Company & Role</th>
                       <th className="py-3.5 px-4">Candidate</th>
@@ -348,58 +381,67 @@ export const AdminDashboardPage = () => {
                     {experiences.map((exp) => (
                       <tr key={exp._id} className="hover:bg-slate-50/70 transition">
                         <td className="py-4 px-4">
-                          <div className="font-bold text-slate-900 text-sm">{exp.role}</div>
-                          <div className="text-slate-500 font-medium">{exp.company?.name}</div>
+                          <div className="font-semibold text-ink">{exp.role}</div>
+                          <div className="text-xs text-ink-secondary mt-0.5">
+                            {exp.company?.name}
+                          </div>
                         </td>
                         <td className="py-4 px-4">
-                          <div className="font-bold text-slate-800">
+                          <div className="font-medium text-ink text-xs sm:text-sm">
                             {exp.author?.name || "Unknown"}
                           </div>
-                          <div className="text-slate-400">
-                            {exp.author?.email} {exp.isAnonymous && "(Anonymous on feed)"}
+                          <div className="text-xs text-ink-muted">
+                            {exp.author?.email} {exp.isAnonymous && "• Anonymous on feed"}
                           </div>
                         </td>
                         <td className="py-4 px-4">
                           <ResultBadge result={exp.result} />
                         </td>
-                        <td className="py-4 px-4 font-semibold text-slate-600">
+                        <td className="py-4 px-4 text-xs font-medium text-ink-secondary whitespace-nowrap">
                           {exp.rounds?.length || 0} Rounds
                         </td>
-                        <td className="py-4 px-4">
+                        <td className="py-4 px-4 whitespace-nowrap">
                           <StatusBadge status={exp.status} />
                         </td>
-                        <td className="py-4 px-4 text-right space-x-1.5 whitespace-nowrap">
-                          <button
-                            onClick={() => setSelectedExperience(exp)}
-                            className="inline-flex items-center px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg transition"
-                            title="Inspect complete submission"
-                          >
-                            <Eye className="w-3.5 h-3.5 mr-1" />
-                            <span>Inspect</span>
-                          </button>
-
-                          {exp.status !== "approved" && (
-                            <button
-                              onClick={() => handleApprove(exp._id)}
-                              className="inline-flex items-center px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold rounded-lg transition"
+                        <td className="py-4 px-4 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center space-x-1.5">
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              size="sm"
+                              onClick={() => setSelectedExperience(exp)}
                             >
-                              <CheckCircle2 className="w-3.5 h-3.5 mr-1" />
-                              <span>Approve</span>
-                            </button>
-                          )}
+                              <Eye className="w-3.5 h-3.5" />
+                              <span>Inspect</span>
+                            </Button>
 
-                          {exp.status !== "rejected" && (
-                            <button
-                              onClick={() => {
-                                setRejectionModal(exp);
-                                setRejectionReason("");
-                              }}
-                              className="inline-flex items-center px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold rounded-lg transition"
-                            >
-                              <XCircle className="w-3.5 h-3.5 mr-1" />
-                              <span>Reject</span>
-                            </button>
-                          )}
+                            {exp.status !== "approved" && (
+                              <Button
+                                type="button"
+                                variant="success-soft"
+                                size="sm"
+                                onClick={() => handleApprove(exp._id)}
+                              >
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                <span>Approve</span>
+                              </Button>
+                            )}
+
+                            {exp.status !== "rejected" && (
+                              <Button
+                                type="button"
+                                variant="danger-soft"
+                                size="sm"
+                                onClick={() => {
+                                  setRejectionModal(exp);
+                                  setRejectionReason("");
+                                }}
+                              >
+                                <XCircle className="w-3.5 h-3.5" />
+                                <span>Reject</span>
+                              </Button>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -410,108 +452,125 @@ export const AdminDashboardPage = () => {
           ) : (
             <EmptyState
               icon={CheckCircle2}
-              title={`No submissions currently in ${reviewStatus} state`}
-              description="Great job! The moderation queue is clean."
+              title={`No submissions in "${reviewStatus}" state`}
+              description="The moderation queue is clear for this filter."
             />
           )}
         </div>
       )}
 
-      {/* TAB 2: COMPANY MANAGEMENT */}
+      {/* TAB 2: MANAGE COMPANIES */}
       {activeTab === "companies" && (
         <div className="space-y-6">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xl font-extrabold text-slate-900">Company Profiles</h2>
-            <button
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-xl font-bold text-ink">Company Profiles</h2>
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
               onClick={() => {
                 setEditingCompany(null);
-                setCompanyForm({ name: "", logo: "", type: "product", description: "", website: "", location: "" });
+                setCompanyForm({
+                  name: "",
+                  logo: "",
+                  type: "product",
+                  description: "",
+                  website: "",
+                  location: "",
+                });
                 setShowCompanyModal(true);
               }}
-              className="inline-flex items-center space-x-1.5 px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs rounded-xl shadow-sm transition"
             >
               <Plus className="w-4 h-4" />
-              <span>Add New Company</span>
-            </button>
+              <span>Add Company</span>
+            </Button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {companies.map((c) => (
-              <div
-                key={c._id}
-                className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between"
-              >
-                <div>
-                  <div className="flex items-start justify-between mb-3">
-                    <div className="flex items-center space-x-3">
-                      {c.logo ? (
-                        <img
-                          src={c.logo}
-                          alt={c.name}
-                          className="w-10 h-10 object-contain p-1 bg-slate-50 rounded-xl border border-slate-100"
-                        />
-                      ) : (
-                        <div className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-slate-400">
-                          <Building2 className="w-5 h-5" />
+          {companiesError ? (
+            <ErrorState message={companiesError} onRetry={fetchCompanies} />
+          ) : loadingCompanies ? (
+            <LoadingSpinner text="Loading companies..." />
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {companies.map((c) => (
+                <div
+                  key={c._id}
+                  className="bg-surface rounded-2xl border border-line p-5 shadow-card flex flex-col justify-between"
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-3 mb-3">
+                      <div className="flex items-center space-x-3 min-w-0">
+                        <CompanyLogo src={c.logo} name={c.name} size="sm" />
+                        <div className="min-w-0">
+                          <h3 className="font-semibold text-ink text-base truncate">
+                            {c.name}
+                          </h3>
+                          <p className="text-xs text-ink-muted truncate">/{c.slug}</p>
                         </div>
-                      )}
-                      <div>
-                        <h3 className="font-bold text-slate-900 text-sm">{c.name}</h3>
-                        <p className="text-xs text-slate-400">slug: {c.slug}</p>
                       </div>
+                      <CompanyTypeBadge type={c.type} />
                     </div>
-                    <CompanyTypeBadge type={c.type} />
+                    {c.description && (
+                      <p className="text-[13px] text-ink-secondary line-clamp-2 mb-4 leading-relaxed">
+                        {c.description}
+                      </p>
+                    )}
                   </div>
-                  {c.description && (
-                    <p className="text-xs text-slate-500 line-clamp-2 mb-3">{c.description}</p>
-                  )}
-                </div>
 
-                <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                  <span className="font-semibold text-slate-600">
-                    {c.experienceCount || 0} reviews
-                  </span>
-                  <div className="flex items-center space-x-2">
-                    <button
-                      onClick={() => {
-                        setEditingCompany(c);
-                        setCompanyForm({
-                          name: c.name,
-                          logo: c.logo || "",
-                          type: c.type || "product",
-                          description: c.description || "",
-                          website: c.website || "",
-                          location: c.location || "",
-                        });
-                        setShowCompanyModal(true);
-                      }}
-                      className="p-1.5 text-slate-500 hover:text-brand-600 hover:bg-slate-100 rounded-lg"
-                    >
-                      <Edit className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      onClick={() => handleDeleteCompany(c._id)}
-                      className="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                  <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                    <span className="font-medium text-ink-secondary">
+                      {c.experienceCount || 0} reviews
+                    </span>
+                    <div className="flex items-center space-x-1">
+                      <button
+                        type="button"
+                        aria-label={`Edit ${c.name}`}
+                        onClick={() => {
+                          setEditingCompany(c);
+                          setCompanyForm({
+                            name: c.name,
+                            logo: c.logo || "",
+                            type: c.type || "product",
+                            description: c.description || "",
+                            website: c.website || "",
+                            location: c.location || "",
+                          });
+                          setShowCompanyModal(true);
+                        }}
+                        className="p-2 text-ink-secondary hover:text-brand-600 hover:bg-slate-100 rounded-lg transition"
+                      >
+                        <Edit className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Delete ${c.name}`}
+                        onClick={() => handleDeleteCompany(c._id)}
+                        className="p-2 text-ink-secondary hover:text-semantic-error hover:bg-rose-50 rounded-lg transition"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
-      {/* TAB 3: USER ROLES */}
+      {/* TAB 3: USER MANAGEMENT */}
       {activeTab === "users" && (
-        <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
-          {loadingUsers ? (
+        <div className="bg-surface rounded-2xl border border-line shadow-card overflow-hidden">
+          {usersError ? (
+            <div className="p-6">
+              <ErrorState message={usersError} onRetry={fetchUsers} />
+            </div>
+          ) : loadingUsers ? (
             <LoadingSpinner text="Loading users..." />
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 text-slate-500 font-bold uppercase tracking-wider border-b border-slate-200">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-slate-50 text-ink-secondary text-xs font-semibold uppercase tracking-wider border-b border-line">
                   <tr>
                     <th className="py-3.5 px-4">User</th>
                     <th className="py-3.5 px-4">Branch & Grad Year</th>
@@ -523,34 +582,37 @@ export const AdminDashboardPage = () => {
                 <tbody className="divide-y divide-slate-100">
                   {users.map((u) => (
                     <tr key={u._id} className="hover:bg-slate-50/70 transition">
-                      <td className="py-4 px-4 font-bold text-slate-900">
-                        {u.name}
-                        <div className="text-slate-400 font-normal">{u.email}</div>
+                      <td className="py-4 px-4">
+                        <div className="font-semibold text-ink">{u.name}</div>
+                        <div className="text-xs text-ink-secondary">{u.email}</div>
                       </td>
-                      <td className="py-4 px-4 text-slate-600">
-                        {u.branch || "General"} {u.graduationYear ? `(${u.graduationYear})` : ""}
+                      <td className="py-4 px-4 text-xs text-ink-secondary">
+                        {u.branch || "General"}{" "}
+                        {u.graduationYear ? `(${u.graduationYear})` : ""}
                       </td>
-                      <td className="py-4 px-4 font-bold text-slate-700">
-                        {u.experienceCount || 0} Submissions
+                      <td className="py-4 px-4 text-xs font-semibold text-ink tabular-nums">
+                        {u.experienceCount || 0}
                       </td>
                       <td className="py-4 px-4">
                         <span
-                          className={`inline-block px-2.5 py-0.5 rounded-full font-bold uppercase tracking-wider text-[10px] ${
+                          className={`inline-block px-2.5 py-0.5 rounded-full font-medium capitalize text-xs border ${
                             u.role === "admin"
-                              ? "bg-purple-100 text-purple-800"
-                              : "bg-slate-100 text-slate-700"
+                              ? "bg-accent-50 text-accent-700 border-accent-100"
+                              : "bg-slate-100 text-ink-secondary border-line"
                           }`}
                         >
                           {u.role}
                         </span>
                       </td>
-                      <td className="py-4 px-4 text-right">
-                        <button
+                      <td className="py-4 px-4 text-right whitespace-nowrap">
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
                           onClick={() => handleToggleUserRole(u._id, u.role)}
-                          className="px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg text-xs"
                         >
-                          Toggle to {u.role === "admin" ? "Student" : "Admin"}
-                        </button>
+                          Make {u.role === "admin" ? "Student" : "Admin"}
+                        </Button>
                       </td>
                     </tr>
                   ))}
@@ -562,44 +624,93 @@ export const AdminDashboardPage = () => {
       )}
 
       {/* INSPECT SUBMISSION MODAL */}
-      {selectedExperience && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-fadeIn">
-          <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-8 space-y-6 shadow-2xl">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-              <div>
-                <h3 className="text-xl font-extrabold text-slate-900">
-                  {selectedExperience.role} at {selectedExperience.company?.name}
-                </h3>
-                <p className="text-xs text-slate-500">
-                  Candidate: {selectedExperience.author?.name} ({selectedExperience.author?.email})
-                </p>
-              </div>
-              <button
+      <Modal
+        isOpen={!!selectedExperience}
+        onClose={() => setSelectedExperience(null)}
+        size="2xl"
+        title={
+          selectedExperience
+            ? `${selectedExperience.role} at ${selectedExperience.company?.name || ""}`
+            : ""
+        }
+        subtitle={
+          selectedExperience
+            ? `Candidate: ${selectedExperience.author?.name || "Unknown"} (${
+                selectedExperience.author?.email || ""
+              })`
+            : ""
+        }
+        footer={
+          selectedExperience && (
+            <>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
                 onClick={() => setSelectedExperience(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"
               >
-                ✕
-              </button>
-            </div>
-
+                Close
+              </Button>
+              <Button
+                type="button"
+                variant="danger-soft"
+                size="sm"
+                onClick={() => {
+                  const target = selectedExperience;
+                  setSelectedExperience(null);
+                  setRejectionModal(target);
+                  setRejectionReason("");
+                }}
+              >
+                Reject with Feedback
+              </Button>
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                onClick={() => handleApprove(selectedExperience._id)}
+              >
+                Approve & Publish
+              </Button>
+            </>
+          )
+        }
+      >
+        {selectedExperience && (
+          <div className="space-y-5">
             {selectedExperience.tips && (
-              <div className="p-4 bg-amber-50 rounded-2xl border border-amber-200 text-xs text-amber-900">
-                <p className="font-bold mb-1">Candidate Tips:</p>
-                <p>{selectedExperience.tips}</p>
+              <div className="p-4 bg-amber-50/80 rounded-xl border border-amber-200/80 text-sm text-amber-950">
+                <p className="font-semibold mb-1 text-xs uppercase tracking-wider text-amber-800">
+                  Candidate Tips
+                </p>
+                <p className="leading-relaxed">{selectedExperience.tips}</p>
               </div>
             )}
 
-            <div className="space-y-4">
-              <h4 className="font-bold text-sm text-slate-800">Rounds Detailed:</h4>
+            <div className="space-y-3">
+              <h4 className="font-semibold text-sm text-ink">
+                Interview Rounds ({selectedExperience.rounds?.length || 0})
+              </h4>
               {selectedExperience.rounds?.map((r, i) => (
-                <div key={i} className="p-4 bg-slate-50 rounded-2xl border border-slate-200 text-xs space-y-2">
-                  <div className="flex justify-between font-bold text-slate-800">
-                    <span>Round {i + 1}: {r.type}</span>
-                    <span>{r.duration} mins • Difficulty: {r.difficulty}/5</span>
+                <div
+                  key={i}
+                  className="p-4 bg-slate-50 rounded-xl border border-line text-sm space-y-2"
+                >
+                  <div className="flex flex-wrap justify-between gap-2 font-semibold text-ink">
+                    <span className="capitalize">
+                      Round {i + 1}: {r.type}
+                    </span>
+                    <span className="text-xs text-ink-secondary font-medium">
+                      {r.duration} mins • Difficulty: {r.difficulty}/5
+                    </span>
                   </div>
-                  {r.description && <p className="text-slate-600">{r.description}</p>}
+                  {r.description && (
+                    <p className="text-ink-secondary text-[13px] leading-relaxed">
+                      {r.description}
+                    </p>
+                  )}
                   {r.questions?.length > 0 && (
-                    <ul className="list-disc list-inside space-y-1 font-mono text-slate-800">
+                    <ul className="list-disc list-inside space-y-1 text-[13px] text-ink pt-1">
                       {r.questions.map((q, qI) => (
                         <li key={qI}>{q}</li>
                       ))}
@@ -608,189 +719,136 @@ export const AdminDashboardPage = () => {
                 </div>
               ))}
             </div>
-
-            <div className="pt-4 border-t border-slate-100 flex items-center justify-end space-x-3">
-              <button
-                onClick={() => setSelectedExperience(null)}
-                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl"
-              >
-                Close
-              </button>
-              <button
-                onClick={() => {
-                  setRejectionModal(selectedExperience);
-                  setRejectionReason("");
-                }}
-                className="px-4 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs rounded-xl"
-              >
-                Reject with Feedback
-              </button>
-              <button
-                onClick={() => handleApprove(selectedExperience._id)}
-                className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-sm"
-              >
-                Approve & Publish
-              </button>
-            </div>
           </div>
-        </div>
-      )}
+        )}
+      </Modal>
 
       {/* REJECTION REASON MODAL */}
-      {rejectionModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-fadeIn">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl">
-            <h3 className="text-lg font-bold text-slate-900">
-              Reject Submission
-            </h3>
-            <p className="text-xs text-slate-500">
-              Please explain why this submission cannot be approved so the candidate can revise it.
-            </p>
-            <textarea
-              rows={3}
-              value={rejectionReason}
-              onChange={(e) => setRejectionReason(e.target.value)}
-              placeholder="e.g. Please provide specific questions asked in the Technical Round..."
-              className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-brand-500 font-medium"
+      <Modal
+        isOpen={!!rejectionModal}
+        onClose={() => setRejectionModal(null)}
+        size="md"
+        title="Reject Submission"
+        subtitle="Provide clear feedback so the student can revise and resubmit."
+        footer={
+          <>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => setRejectionModal(null)}
+            >
+              Cancel
+            </Button>
+            <Button type="button" variant="danger" size="sm" onClick={handleReject}>
+              Confirm Rejection
+            </Button>
+          </>
+        }
+      >
+        <FormField label="Reason for Rejection" htmlFor="reject-reason" required>
+          <Textarea
+            id="reject-reason"
+            rows={4}
+            value={rejectionReason}
+            onChange={(e) => setRejectionReason(e.target.value)}
+            placeholder="e.g. Please include specific technical questions asked during Round 2..."
+          />
+        </FormField>
+      </Modal>
+
+      {/* ADD / EDIT COMPANY MODAL */}
+      <Modal
+        isOpen={showCompanyModal}
+        onClose={() => setShowCompanyModal(false)}
+        size="lg"
+        title={editingCompany ? "Edit Company" : "Add New Company"}
+        footer={
+          <>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => setShowCompanyModal(false)}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" form="company-modal-form" variant="primary" size="sm">
+              Save Company
+            </Button>
+          </>
+        }
+      >
+        <form id="company-modal-form" onSubmit={handleSaveCompany} className="space-y-4">
+          <FormField label="Company Name" htmlFor="comp-name" required>
+            <Input
+              id="comp-name"
+              type="text"
+              value={companyForm.name}
+              onChange={(e) => setCompanyForm({ ...companyForm, name: e.target.value })}
+              placeholder="e.g. Atlassian"
             />
-            <div className="flex items-center justify-end space-x-2 pt-2">
-              <button
-                onClick={() => setRejectionModal(null)}
-                className="px-4 py-2 bg-slate-100 text-slate-700 font-bold text-xs rounded-xl"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleReject}
-                className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl shadow-sm"
-              >
-                Confirm Rejection
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+          </FormField>
 
-      {/* ADD/EDIT COMPANY MODAL */}
-      {showCompanyModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-fadeIn">
-          <form
-            onSubmit={handleSaveCompany}
-            className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 space-y-4 shadow-2xl"
-          >
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h3 className="text-lg font-bold text-slate-900">
-                {editingCompany ? "Edit Company" : "Add New Company"}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowCompanyModal(false)}
-                className="p-1 rounded-lg text-slate-400 hover:bg-slate-100"
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <FormField label="Company Type" htmlFor="comp-type">
+              <Select
+                id="comp-type"
+                value={companyForm.type}
+                onChange={(e) => setCompanyForm({ ...companyForm, type: e.target.value })}
               >
-                ✕
-              </button>
-            </div>
+                <option value="product">Product</option>
+                <option value="startup">Startup</option>
+                <option value="service">Service</option>
+              </Select>
+            </FormField>
 
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
-                Company Name *
-              </label>
-              <input
+            <FormField label="Location(s)" htmlFor="comp-location">
+              <Input
+                id="comp-location"
                 type="text"
-                value={companyForm.name}
-                onChange={(e) => setCompanyForm({ ...companyForm, name: e.target.value })}
-                placeholder="e.g. Atlassian"
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:border-brand-500"
+                value={companyForm.location}
+                onChange={(e) =>
+                  setCompanyForm({ ...companyForm, location: e.target.value })
+                }
+                placeholder="Bengaluru, Remote"
               />
-            </div>
+            </FormField>
+          </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
-                  Company Type
-                </label>
-                <select
-                  value={companyForm.type}
-                  onChange={(e) => setCompanyForm({ ...companyForm, type: e.target.value })}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:border-brand-500"
-                >
-                  <option value="product">Product</option>
-                  <option value="startup">Startup</option>
-                  <option value="service">Service</option>
-                </select>
-              </div>
+          <FormField label="Logo SVG / PNG URL" htmlFor="comp-logo">
+            <Input
+              id="comp-logo"
+              type="url"
+              value={companyForm.logo}
+              onChange={(e) => setCompanyForm({ ...companyForm, logo: e.target.value })}
+              placeholder="https://..."
+            />
+          </FormField>
 
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
-                  Location(s)
-                </label>
-                <input
-                  type="text"
-                  value={companyForm.location}
-                  onChange={(e) => setCompanyForm({ ...companyForm, location: e.target.value })}
-                  placeholder="Bengaluru, Remote"
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:border-brand-500"
-                />
-              </div>
-            </div>
+          <FormField label="Careers Website" htmlFor="comp-website">
+            <Input
+              id="comp-website"
+              type="url"
+              value={companyForm.website}
+              onChange={(e) => setCompanyForm({ ...companyForm, website: e.target.value })}
+              placeholder="https://company.com/careers"
+            />
+          </FormField>
 
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
-                Logo SVG / PNG URL
-              </label>
-              <input
-                type="url"
-                value={companyForm.logo}
-                onChange={(e) => setCompanyForm({ ...companyForm, logo: e.target.value })}
-                placeholder="https://..."
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:border-brand-500"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
-                Careers Website
-              </label>
-              <input
-                type="url"
-                value={companyForm.website}
-                onChange={(e) => setCompanyForm({ ...companyForm, website: e.target.value })}
-                placeholder="https://company.com/careers"
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:border-brand-500"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
-                Description
-              </label>
-              <textarea
-                rows={2}
-                value={companyForm.description}
-                onChange={(e) => setCompanyForm({ ...companyForm, description: e.target.value })}
-                placeholder="Brief overview of company business and tech domain..."
-                className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-brand-500"
-              />
-            </div>
-
-            <div className="pt-2 flex justify-end space-x-2">
-              <button
-                type="button"
-                onClick={() => setShowCompanyModal(false)}
-                className="px-4 py-2 bg-slate-100 text-slate-700 font-bold text-xs rounded-xl"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="px-5 py-2 bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs rounded-xl shadow-sm"
-              >
-                Save Company
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+          <FormField label="Description" htmlFor="comp-desc">
+            <Textarea
+              id="comp-desc"
+              rows={3}
+              value={companyForm.description}
+              onChange={(e) =>
+                setCompanyForm({ ...companyForm, description: e.target.value })
+              }
+              placeholder="Brief overview of company domain..."
+            />
+          </FormField>
+        </form>
+      </Modal>
     </div>
   );
 };

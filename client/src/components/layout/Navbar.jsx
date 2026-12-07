@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import {
@@ -8,49 +8,74 @@ import {
   Building2,
   User,
   LogOut,
-  ShieldAlert,
+  ShieldCheck,
   Menu,
   X,
   ChevronDown,
 } from "lucide-react";
+import { Button } from "../common/Button";
 
 export const Navbar = () => {
   const { user, isAuthenticated, isAdmin, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const dropdownRef = useRef(null);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+        setDropdownOpen(false);
+      }
+    };
+    const handleEscape = (e) => {
+      if (e.key === "Escape") {
+        setDropdownOpen(false);
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, []);
 
   const handleLogout = () => {
     logout();
     setDropdownOpen(false);
+    setMenuOpen(false);
     navigate("/");
   };
 
   const navLinkClass = ({ isActive }) =>
-    `inline-flex items-center text-sm font-semibold transition px-3 py-2 rounded-lg ${
+    `inline-flex items-center text-sm font-medium transition-colors px-3 py-2 rounded-lg ${
       isActive
         ? "text-brand-600 bg-brand-50"
-        : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+        : "text-ink-secondary hover:text-ink hover:bg-slate-100/80"
     }`;
 
   return (
-    <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200">
+    <header className="sticky top-0 z-40 bg-surface/90 backdrop-blur-md border-b border-line">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
-          {/* Logo & Brand */}
-          <Link to="/" className="flex items-center space-x-2.5">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-indigo-500 flex items-center justify-center text-white shadow-md shadow-brand-500/20">
+          {/* Brand Logo */}
+          <Link
+            to="/"
+            onClick={() => setMenuOpen(false)}
+            className="flex items-center space-x-2.5 group focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 rounded-lg"
+          >
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-600 to-accent-600 flex items-center justify-center text-white shadow-sm group-hover:shadow transition">
               <Sparkles className="w-5 h-5" />
             </div>
-            <div>
-              <span className="text-xl font-extrabold tracking-tight bg-gradient-to-r from-slate-900 via-brand-800 to-brand-600 bg-clip-text text-transparent">
-                Interview<span className="text-brand-600">Hub</span>
-              </span>
-            </div>
+            <span className="text-lg font-bold tracking-tight text-ink">
+              Interview<span className="text-brand-600">Hub</span>
+            </span>
           </Link>
 
-          {/* Desktop Navigation Links */}
-          <nav className="hidden md:flex items-center space-x-1">
+          {/* Desktop Navigation */}
+          <nav className="hidden md:flex items-center space-x-1" aria-label="Main navigation">
             <NavLink to="/experiences" className={navLinkClass}>
               <Briefcase className="w-4 h-4 mr-1.5" />
               Experiences
@@ -61,194 +86,215 @@ export const Navbar = () => {
             </NavLink>
             {isAdmin && (
               <NavLink to="/admin" className={navLinkClass}>
-                <ShieldAlert className="w-4 h-4 mr-1.5 text-amber-500" />
+                <ShieldCheck className="w-4 h-4 mr-1.5 text-semantic-warning" />
                 Admin Portal
               </NavLink>
             )}
           </nav>
 
-          {/* Right Actions */}
+          {/* Desktop Right Actions */}
           <div className="hidden md:flex items-center space-x-3">
-            <Link
-              to="/experiences/new"
-              className="inline-flex items-center px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold rounded-lg shadow-sm hover:shadow transition"
-            >
-              <PlusCircle className="w-4 h-4 mr-1.5" />
-              Share Experience
-            </Link>
+            <Button to="/experiences/new" variant="primary" size="sm">
+              <PlusCircle className="w-4 h-4" />
+              <span>Share Experience</span>
+            </Button>
 
             {isAuthenticated ? (
-              <div className="relative">
+              <div className="relative" ref={dropdownRef}>
                 <button
-                  onClick={() => setDropdownOpen(!dropdownOpen)}
-                  className="flex items-center space-x-2 p-1.5 rounded-lg hover:bg-slate-100 transition"
+                  type="button"
+                  onClick={() => setDropdownOpen((prev) => !prev)}
+                  aria-expanded={dropdownOpen}
+                  aria-haspopup="menu"
+                  aria-label="Open account menu"
+                  className="flex items-center space-x-2 p-1.5 pr-2.5 rounded-xl border border-transparent hover:border-line hover:bg-slate-50 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
                 >
                   {user?.avatar ? (
                     <img
                       src={user.avatar}
                       alt={user.name}
-                      className="w-8 h-8 rounded-full object-cover border border-slate-200"
+                      className="w-8 h-8 rounded-full object-cover border border-line"
                     />
                   ) : (
-                    <div className="w-8 h-8 rounded-full bg-brand-100 text-brand-700 font-bold flex items-center justify-center text-xs">
+                    <div className="w-8 h-8 rounded-full bg-brand-100 text-brand-700 font-semibold flex items-center justify-center text-xs">
                       {user?.name ? user.name.slice(0, 2).toUpperCase() : "U"}
                     </div>
                   )}
-                  <span className="text-sm font-medium text-slate-700 max-w-[120px] truncate">
+                  <span className="text-sm font-medium text-ink max-w-[120px] truncate">
                     {user?.name}
                   </span>
-                  <ChevronDown className="w-4 h-4 text-slate-400" />
+                  <ChevronDown
+                    className={`w-4 h-4 text-ink-muted transition-transform duration-150 ${
+                      dropdownOpen ? "rotate-180" : ""
+                    }`}
+                  />
                 </button>
 
                 {dropdownOpen && (
-                  <div className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-xl border border-slate-100 py-1.5 z-50 animate-fadeIn">
-                    <div className="px-4 py-2 border-b border-slate-100">
-                      <p className="text-xs text-slate-400 font-medium">Signed in as</p>
-                      <p className="text-sm font-semibold text-slate-800 truncate">
+                  <div
+                    role="menu"
+                    className="absolute right-0 mt-2 w-60 bg-surface rounded-2xl shadow-elevated border border-line py-2 z-50 animate-fadeIn"
+                  >
+                    <div className="px-4 py-2.5 border-b border-slate-100">
+                      <p className="text-xs text-ink-muted font-medium">Signed in as</p>
+                      <p className="text-sm font-semibold text-ink truncate mt-0.5">
                         {user?.email}
                       </p>
-                      <span className="inline-block px-2 py-0.5 mt-1 bg-slate-100 text-slate-600 rounded text-[11px] font-semibold capitalize">
+                      <span className="inline-block px-2 py-0.5 mt-1.5 bg-brand-50 text-brand-700 border border-brand-200/80 rounded-full text-[11px] font-medium capitalize">
                         {user?.role}
                       </span>
                     </div>
 
-                    <Link
-                      to="/dashboard"
-                      onClick={() => setDropdownOpen(false)}
-                      className="flex items-center px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 transition"
-                    >
-                      <User className="w-4 h-4 mr-2 text-slate-400" />
-                      Student Dashboard
-                    </Link>
-
-                    {isAdmin && (
+                    <div className="py-1">
                       <Link
-                        to="/admin"
+                        to="/dashboard"
+                        role="menuitem"
                         onClick={() => setDropdownOpen(false)}
-                        className="flex items-center px-4 py-2 text-sm text-amber-700 hover:bg-amber-50 transition font-medium"
+                        className="flex items-center px-4 py-2 text-sm font-medium text-ink-secondary hover:text-ink hover:bg-slate-50 transition"
                       >
-                        <ShieldAlert className="w-4 h-4 mr-2 text-amber-500" />
-                        Admin Review Queue
+                        <User className="w-4 h-4 mr-2.5 text-ink-muted" />
+                        Student Dashboard
                       </Link>
-                    )}
 
-                    <button
-                      onClick={handleLogout}
-                      className="w-full flex items-center px-4 py-2 text-sm text-rose-600 hover:bg-rose-50 transition border-t border-slate-100 mt-1"
-                    >
-                      <LogOut className="w-4 h-4 mr-2" />
-                      Sign Out
-                    </button>
+                      {isAdmin && (
+                        <Link
+                          to="/admin"
+                          role="menuitem"
+                          onClick={() => setDropdownOpen(false)}
+                          className="flex items-center px-4 py-2 text-sm font-medium text-amber-700 hover:bg-amber-50/70 transition"
+                        >
+                          <ShieldCheck className="w-4 h-4 mr-2.5 text-semantic-warning" />
+                          Admin Review Queue
+                        </Link>
+                      )}
+                    </div>
+
+                    <div className="border-t border-slate-100 pt-1">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={handleLogout}
+                        className="w-full flex items-center px-4 py-2 text-sm font-medium text-semantic-error hover:bg-rose-50 transition"
+                      >
+                        <LogOut className="w-4 h-4 mr-2.5" />
+                        Sign Out
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>
             ) : (
               <div className="flex items-center space-x-2">
-                <Link
-                  to="/login"
-                  className="px-3.5 py-2 text-sm font-semibold text-slate-700 hover:text-brand-600 hover:bg-slate-100 rounded-lg transition"
-                >
+                <Button to="/login" variant="ghost" size="sm">
                   Sign In
-                </Link>
-                <Link
-                  to="/register"
-                  className="px-4 py-2 text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg shadow-sm transition"
-                >
+                </Button>
+                <Button to="/register" variant="dark" size="sm">
                   Join Hub
-                </Link>
+                </Button>
               </div>
             )}
           </div>
 
           {/* Mobile Menu Button */}
-          <div className="flex md:hidden items-center space-x-2">
+          <div className="flex md:hidden items-center">
             <button
-              onClick={() => setMenuOpen(!menuOpen)}
-              className="p-2 rounded-lg text-slate-600 hover:bg-slate-100"
+              type="button"
+              onClick={() => setMenuOpen((prev) => !prev)}
+              aria-expanded={menuOpen}
+              aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
+              className="p-2.5 rounded-xl text-ink-secondary hover:text-ink hover:bg-slate-100 transition min-h-[42px] min-w-[42px] flex items-center justify-center"
             >
-              {menuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+              {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
           </div>
         </div>
       </div>
 
-      {/* Mobile Drawer */}
+      {/* Mobile Navigation Drawer */}
       {menuOpen && (
-        <div className="md:hidden border-t border-slate-200 bg-white px-4 pt-2 pb-4 space-y-1">
-          <Link
+        <div className="md:hidden border-t border-line bg-surface px-4 pt-3 pb-5 space-y-1.5 animate-fadeIn">
+          <NavLink
             to="/experiences"
             onClick={() => setMenuOpen(false)}
-            className="flex items-center px-3 py-2 rounded-lg text-base font-medium text-slate-700 hover:bg-slate-50"
+            className={({ isActive }) =>
+              `flex items-center px-3.5 py-2.5 rounded-xl text-sm font-medium min-h-[44px] ${
+                isActive ? "bg-brand-50 text-brand-600" : "text-ink-secondary hover:bg-slate-50 hover:text-ink"
+              }`
+            }
           >
-            <Briefcase className="w-5 h-5 mr-3 text-slate-400" />
+            <Briefcase className="w-4 h-4 mr-3" />
             Experiences
-          </Link>
-          <Link
+          </NavLink>
+          <NavLink
             to="/companies"
             onClick={() => setMenuOpen(false)}
-            className="flex items-center px-3 py-2 rounded-lg text-base font-medium text-slate-700 hover:bg-slate-50"
+            className={({ isActive }) =>
+              `flex items-center px-3.5 py-2.5 rounded-xl text-sm font-medium min-h-[44px] ${
+                isActive ? "bg-brand-50 text-brand-600" : "text-ink-secondary hover:bg-slate-50 hover:text-ink"
+              }`
+            }
           >
-            <Building2 className="w-5 h-5 mr-3 text-slate-400" />
+            <Building2 className="w-4 h-4 mr-3" />
             Companies
-          </Link>
+          </NavLink>
           <Link
             to="/experiences/new"
             onClick={() => setMenuOpen(false)}
-            className="flex items-center px-3 py-2 rounded-lg text-base font-medium text-brand-600 bg-brand-50"
+            className="flex items-center px-3.5 py-2.5 rounded-xl text-sm font-medium text-brand-600 bg-brand-50 min-h-[44px]"
           >
-            <PlusCircle className="w-5 h-5 mr-3 text-brand-600" />
+            <PlusCircle className="w-4 h-4 mr-3" />
             Share Experience
           </Link>
 
           {isAdmin && (
-            <Link
+            <NavLink
               to="/admin"
               onClick={() => setMenuOpen(false)}
-              className="flex items-center px-3 py-2 rounded-lg text-base font-medium text-amber-700 bg-amber-50"
+              className="flex items-center px-3.5 py-2.5 rounded-xl text-sm font-medium text-amber-800 bg-amber-50 min-h-[44px]"
             >
-              <ShieldAlert className="w-5 h-5 mr-3 text-amber-500" />
+              <ShieldCheck className="w-4 h-4 mr-3 text-semantic-warning" />
               Admin Portal
-            </Link>
+            </NavLink>
           )}
 
-          <div className="pt-4 border-t border-slate-100">
+          <div className="pt-3 mt-3 border-t border-slate-100">
             {isAuthenticated ? (
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 <Link
                   to="/dashboard"
                   onClick={() => setMenuOpen(false)}
-                  className="flex items-center px-3 py-2 rounded-lg text-base font-medium text-slate-700 hover:bg-slate-50"
+                  className="flex items-center px-3.5 py-2.5 rounded-xl text-sm font-medium text-ink hover:bg-slate-50 min-h-[44px]"
                 >
-                  <User className="w-5 h-5 mr-3 text-slate-400" />
-                  My Dashboard ({user?.name})
+                  <User className="w-4 h-4 mr-3 text-ink-muted" />
+                  Dashboard ({user?.name})
                 </Link>
                 <button
-                  onClick={() => {
-                    handleLogout();
-                    setMenuOpen(false);
-                  }}
-                  className="w-full flex items-center px-3 py-2 rounded-lg text-base font-medium text-rose-600 hover:bg-rose-50"
+                  type="button"
+                  onClick={handleLogout}
+                  className="w-full flex items-center px-3.5 py-2.5 rounded-xl text-sm font-medium text-semantic-error hover:bg-rose-50 min-h-[44px]"
                 >
-                  <LogOut className="w-5 h-5 mr-3" />
+                  <LogOut className="w-4 h-4 mr-3" />
                   Sign Out
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-2 pt-2">
-                <Link
+              <div className="grid grid-cols-2 gap-2.5 pt-1">
+                <Button
                   to="/login"
+                  variant="secondary"
                   onClick={() => setMenuOpen(false)}
-                  className="flex justify-center items-center py-2 px-3 border border-slate-300 rounded-lg text-sm font-semibold text-slate-700"
+                  className="w-full"
                 >
                   Sign In
-                </Link>
-                <Link
+                </Button>
+                <Button
                   to="/register"
+                  variant="primary"
                   onClick={() => setMenuOpen(false)}
-                  className="flex justify-center items-center py-2 px-3 bg-brand-600 text-white rounded-lg text-sm font-semibold"
+                  className="w-full"
                 >
-                  Sign Up
-                </Link>
+                  Join Hub
+                </Button>
               </div>
             )}
           </div>

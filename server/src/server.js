@@ -18,8 +18,13 @@ connectDB();
 
 const app = express();
 
+const clientOrigins = (process.env.CLIENT_URL || "")
+    .split(",")
+    .map((url) => url.trim().replace(/\/+$/, ""))
+    .filter(Boolean);
+
 const allowedOrigins = [
-    process.env.CLIENT_URL,
+    ...clientOrigins,
     "http://localhost:5173",
     "http://localhost:3000",
     "http://127.0.0.1:5173",
@@ -29,8 +34,13 @@ const allowedOrigins = [
 app.use(
     cors({
         origin: (origin, callback) => {
-            // Allow requests with no origin (like mobile apps, curl, postman)
-            if (!origin || allowedOrigins.includes(origin) || process.env.NODE_ENV !== "production") {
+            const normalizedOrigin = origin ? origin.replace(/\/+$/, "") : origin;
+            // Allow requests with no origin (curl, Postman, Render health checks)
+            if (
+                !normalizedOrigin ||
+                allowedOrigins.includes(normalizedOrigin) ||
+                process.env.NODE_ENV !== "production"
+            ) {
                 return callback(null, true);
             }
             callback(new Error("CORS policy violation: origin not allowed"));
@@ -42,7 +52,9 @@ app.use(
 app.use(express.json());
 app.use(morgan("dev"));
 
-app.get("/", (req, res) => res.json({ message: "Interview Hub API running", status: "ok" }));
+app.get(["/", "/api/health"], (req, res) =>
+    res.json({ message: "Interview Hub API running", status: "ok" })
+);
 
 app.use("/api/auth", authRoutes);
 app.use("/api/companies", companyRoutes);

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   Search,
@@ -14,31 +14,44 @@ import {
 import api from "../api/client";
 import { ExperienceCard } from "../components/experience/ExperienceCard";
 import { CardSkeleton } from "../components/common/LoadingSpinner";
+import { CompanyLogo } from "../components/common/CompanyLogo";
+import { CompanyTypeBadge } from "../components/common/Badge";
+import { Button } from "../components/common/Button";
+import { ErrorState } from "../components/common/ErrorState";
 
 export const HomePage = () => {
   const [search, setSearch] = useState("");
   const [latestExperiences, setLatestExperiences] = useState([]);
+  const [totalExperiences, setTotalExperiences] = useState(0);
   const [companies, setCompanies] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const navigate = useNavigate();
 
-  useEffect(() => {
-    const fetchHomeData = async () => {
-      try {
-        const [expRes, compRes] = await Promise.all([
-          api.get("/experiences?limit=6"),
-          api.get("/companies"),
-        ]);
-        setLatestExperiences(expRes.data.experiences || []);
-        setCompanies(compRes.data || []);
-      } catch (err) {
-        console.error("Home data error:", err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchHomeData();
+  const fetchHomeData = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const [expRes, compRes] = await Promise.all([
+        api.get("/experiences?limit=6"),
+        api.get("/companies"),
+      ]);
+      const exps = expRes.data.experiences || [];
+      setLatestExperiences(exps);
+      setTotalExperiences(expRes.data.pagination?.total ?? exps.length);
+      setCompanies(compRes.data || []);
+    } catch (err) {
+      setError(
+        err.response?.data?.message || "Unable to load recent experiences and companies."
+      );
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    fetchHomeData();
+  }, [fetchHomeData]);
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -52,210 +65,252 @@ export const HomePage = () => {
   return (
     <div className="space-y-16 pb-16">
       {/* Hero Section */}
-      <section className="relative overflow-hidden pt-12 pb-20 md:pt-20 md:pb-28 bg-gradient-to-b from-brand-50/60 via-white to-slate-50">
+      <section className="relative overflow-hidden border-b border-line bg-gradient-to-b from-brand-50/70 via-surface to-canvas pt-14 pb-20 sm:pt-20 sm:pb-24">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
-          {/* Eyebrow badge */}
-          <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-brand-100/80 text-brand-800 text-xs font-bold uppercase tracking-wider mb-6 animate-fadeIn">
-            <Sparkles className="w-4 h-4 text-brand-600" />
-            <span>Community-Driven Tech Placement Platform</span>
+          <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-brand-50 border border-brand-200/80 text-brand-700 text-xs font-semibold tracking-wide mb-6 animate-fadeIn">
+            <Sparkles className="w-3.5 h-3.5 text-accent-600" />
+            <span>Community-Driven Tech Interview Platform</span>
           </div>
 
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-slate-900 max-w-4xl mx-auto leading-[1.15]">
-            Master Your Next Tech Interview with{" "}
-            <span className="bg-gradient-to-r from-brand-600 to-indigo-600 bg-clip-text text-transparent">
-              Real Experiences
+          <h1 className="text-[34px] sm:text-[46px] lg:text-[54px] font-extrabold tracking-tight text-ink max-w-4xl mx-auto leading-[1.12]">
+            Prepare Smarter with{" "}
+            <span className="bg-gradient-to-r from-brand-600 to-accent-600 bg-clip-text text-transparent">
+              Real Interview Experiences
             </span>
           </h1>
 
-          <p className="mt-6 text-lg sm:text-xl text-slate-600 max-w-2xl mx-auto font-normal leading-relaxed">
-            Discover verified round-by-round interview breakdowns, question banks,
-            and preparation tips shared by students and top engineers.
+          <p className="mt-5 text-[15px] sm:text-base text-ink-secondary max-w-2xl mx-auto leading-relaxed">
+            Explore verified round-by-round breakdowns, real technical questions, and
+            honest preparation advice shared by students and engineers.
           </p>
 
-          {/* Search Box */}
+          {/* Search Bar */}
           <form
             onSubmit={handleSearch}
-            className="mt-10 max-w-2xl mx-auto relative flex items-center shadow-xl shadow-brand-500/10 rounded-2xl bg-white border border-slate-200 p-2 focus-within:border-brand-500 focus-within:ring-4 focus-within:ring-brand-100 transition"
+            className="mt-9 max-w-2xl mx-auto flex items-center rounded-2xl bg-surface border border-line p-1.5 shadow-card focus-within:border-brand-600 focus-within:ring-2 focus-within:ring-brand-600/15 transition"
           >
-            <Search className="w-5 h-5 text-slate-400 ml-3 flex-shrink-0" />
+            <Search className="w-4 h-4 sm:w-5 sm:h-5 text-ink-muted ml-3 flex-shrink-0" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by company (Google, Uber), role (SDE-1), or topic..."
-              className="w-full px-4 py-3 text-slate-800 placeholder-slate-400 focus:outline-none text-sm md:text-base bg-transparent"
+              aria-label="Search interview experiences"
+              placeholder="Search company, role (SDE-1), or topic..."
+              className="w-full px-3 sm:px-4 py-2.5 text-ink placeholder:text-ink-muted focus:outline-none text-sm sm:text-[15px] bg-transparent"
             />
-            <button
-              type="submit"
-              className="px-6 py-3 bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm rounded-xl transition shadow-sm flex items-center flex-shrink-0"
-            >
+            <Button type="submit" variant="primary" size="md" className="flex-shrink-0">
               <span>Explore</span>
-              <ArrowRight className="w-4 h-4 ml-1.5 hidden sm:inline" />
-            </button>
+              <ArrowRight className="w-4 h-4 hidden sm:inline" />
+            </Button>
           </form>
 
-          {/* Quick tags */}
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs text-slate-500">
-            <span className="font-medium text-slate-400">Popular:</span>
-            {["Google", "Microsoft", "Amazon", "SDE Intern", "Frontend", "Backend"].map((tag) => (
-              <button
-                key={tag}
-                onClick={() => navigate(`/experiences?search=${encodeURIComponent(tag)}`)}
-                className="px-2.5 py-1 bg-white hover:bg-slate-100 border border-slate-200 rounded-lg text-slate-600 transition"
+          {/* Quick Search Pills */}
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs text-ink-secondary">
+            <span className="font-medium text-ink-muted">Popular:</span>
+            {["Google", "Microsoft", "Amazon", "SDE Intern", "Frontend", "Backend"].map(
+              (tag) => (
+                <button
+                  key={tag}
+                  type="button"
+                  onClick={() => navigate(`/experiences?search=${encodeURIComponent(tag)}`)}
+                  className="px-3 py-1 bg-surface hover:bg-slate-50 hover:border-brand-300 hover:text-brand-600 border border-line rounded-lg text-ink-secondary font-medium transition"
+                >
+                  {tag}
+                </button>
+              )
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* Platform Statistics Cards */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-10 relative z-20">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="bg-surface rounded-2xl border border-line p-5 shadow-card flex items-center space-x-3.5">
+            <div className="w-11 h-11 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center flex-shrink-0">
+              <Building2 className="w-5 h-5" />
+            </div>
+            <div>
+              <p className="text-2xl font-bold text-ink tabular-nums">
+                {loading ? "—" : companies.length}
+              </p>
+              <p className="text-[13px] text-ink-secondary">Companies Listed</p>
+            </div>
+          </div>
+
+          <div className="bg-surface rounded-2xl border border-line p-5 shadow-card flex items-center space-x-3.5">
+            <div className="w-11 h-11 rounded-xl bg-emerald-50 text-semantic-success flex items-center justify-center flex-shrink-0">
+              <Layers className="w-5 h-5" />
+            </div>
+            <div>
+              <p className="text-2xl font-bold text-ink tabular-nums">
+                {loading ? "—" : totalExperiences}
+              </p>
+              <p className="text-[13px] text-ink-secondary">Verified Reviews</p>
+            </div>
+          </div>
+
+          <div className="bg-surface rounded-2xl border border-line p-5 shadow-card flex items-center space-x-3.5">
+            <div className="w-11 h-11 rounded-xl bg-accent-50 text-accent-600 flex items-center justify-center flex-shrink-0">
+              <Award className="w-5 h-5" />
+            </div>
+            <div>
+              <p className="text-2xl font-bold text-ink">Moderated</p>
+              <p className="text-[13px] text-ink-secondary">Quality Checked</p>
+            </div>
+          </div>
+
+          <div className="bg-surface rounded-2xl border border-line p-5 shadow-card flex items-center space-x-3.5">
+            <div className="w-11 h-11 rounded-xl bg-blue-50 text-semantic-info flex items-center justify-center flex-shrink-0">
+              <Users className="w-5 h-5" />
+            </div>
+            <div>
+              <p className="text-2xl font-bold text-ink">Open</p>
+              <p className="text-[13px] text-ink-secondary">Student Community</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {error ? (
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <ErrorState message={error} onRetry={fetchHomeData} />
+        </section>
+      ) : (
+        <>
+          {/* Top Hiring Companies */}
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-6">
+              <div>
+                <h2 className="text-2xl sm:text-[26px] font-bold text-ink tracking-tight">
+                  Top Companies
+                </h2>
+                <p className="text-sm text-ink-secondary mt-1">
+                  Browse interview rounds and hiring insights by organization
+                </p>
+              </div>
+              <Link
+                to="/companies"
+                className="inline-flex items-center text-sm font-medium text-brand-600 hover:text-brand-700 transition self-start sm:self-auto"
               >
-                {tag}
-              </button>
-            ))}
-          </div>
-        </div>
-      </section>
+                <span>View all companies</span>
+                <ChevronRight className="w-4 h-4 ml-1" />
+              </Link>
+            </div>
 
-      {/* Metrics Counter Bar */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-10">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
-          <div className="flex items-center space-x-4 p-3">
-            <div className="w-12 h-12 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center flex-shrink-0">
-              <Building2 className="w-6 h-6" />
-            </div>
-            <div>
-              <p className="text-2xl font-extrabold text-slate-900">{companies.length || 7}+</p>
-              <p className="text-xs font-medium text-slate-500">Companies Covered</p>
-            </div>
-          </div>
+            {loading ? (
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+                {Array.from({ length: 6 }).map((_, idx) => (
+                  <div
+                    key={idx}
+                    className="bg-surface rounded-2xl border border-line p-5 h-36 animate-pulse flex flex-col items-center justify-center space-y-3"
+                  >
+                    <div className="w-12 h-12 rounded-xl bg-slate-200/80" />
+                    <div className="w-20 h-3.5 rounded bg-slate-200/80" />
+                  </div>
+                ))}
+              </div>
+            ) : companies.length > 0 ? (
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+                {companies.slice(0, 6).map((comp) => (
+                  <Link
+                    key={comp._id}
+                    to={`/companies/${comp.slug}`}
+                    className="bg-surface rounded-2xl border border-line hover:border-brand-300 p-5 flex flex-col items-center text-center shadow-card hover:shadow-card-hover transition-all duration-200 group"
+                  >
+                    <CompanyLogo
+                      src={comp.logo}
+                      name={comp.name}
+                      size="md"
+                      className="mb-3 group-hover:scale-105 transition-transform"
+                    />
+                    <h3 className="text-sm font-semibold text-ink group-hover:text-brand-600 transition-colors truncate w-full">
+                      {comp.name}
+                    </h3>
+                    <div className="mt-2">
+                      <CompanyTypeBadge type={comp.type} />
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            ) : (
+              <div className="bg-surface rounded-2xl border border-line p-8 text-center text-sm text-ink-secondary">
+                No companies have been added yet.
+              </div>
+            )}
+          </section>
 
-          <div className="flex items-center space-x-4 p-3">
-            <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0">
-              <Layers className="w-6 h-6" />
+          {/* Latest Interview Experiences */}
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-6">
+              <div>
+                <h2 className="text-2xl sm:text-[26px] font-bold text-ink tracking-tight">
+                  Recent Interview Experiences
+                </h2>
+                <p className="text-sm text-ink-secondary mt-1">
+                  Latest verified placement and internship debriefs from peers
+                </p>
+              </div>
+              <Link
+                to="/experiences"
+                className="inline-flex items-center text-sm font-medium text-brand-600 hover:text-brand-700 transition self-start sm:self-auto"
+              >
+                <span>Browse all experiences</span>
+                <ChevronRight className="w-4 h-4 ml-1" />
+              </Link>
             </div>
-            <div>
-              <p className="text-2xl font-extrabold text-slate-900">{latestExperiences.length || 5}+</p>
-              <p className="text-xs font-medium text-slate-500">Verified Reviews</p>
-            </div>
-          </div>
 
-          <div className="flex items-center space-x-4 p-3">
-            <div className="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center flex-shrink-0">
-              <Award className="w-6 h-6" />
-            </div>
-            <div>
-              <p className="text-2xl font-extrabold text-slate-900">100%</p>
-              <p className="text-xs font-medium text-slate-500">Peer Reviewed</p>
-            </div>
-          </div>
+            {loading ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <CardSkeleton />
+                <CardSkeleton />
+                <CardSkeleton />
+              </div>
+            ) : latestExperiences.length > 0 ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {latestExperiences.map((exp) => (
+                  <ExperienceCard key={exp._id} experience={exp} />
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-12 bg-surface rounded-2xl border border-line p-8 shadow-card">
+                <p className="text-ink-secondary text-sm mb-4">
+                  No experiences published yet. Be the first to contribute!
+                </p>
+                <Button to="/experiences/new" variant="primary" size="sm">
+                  Share Experience
+                </Button>
+              </div>
+            )}
+          </section>
+        </>
+      )}
 
-          <div className="flex items-center space-x-4 p-3">
-            <div className="w-12 h-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center flex-shrink-0">
-              <Users className="w-6 h-6" />
-            </div>
-            <div>
-              <p className="text-2xl font-extrabold text-slate-900">Free</p>
-              <p className="text-xs font-medium text-slate-500">Open Community</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Featured Companies */}
+      {/* Primary CTA Banner (Deep Indigo -> Violet Gradient per design guidelines) */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between mb-8">
-          <div>
-            <h2 className="text-2xl font-extrabold text-slate-900">Top Hiring Companies</h2>
-            <p className="text-sm text-slate-500">Browse interview rounds and statistics by employer</p>
-          </div>
-          <Link
-            to="/companies"
-            className="inline-flex items-center text-sm font-semibold text-brand-600 hover:text-brand-700"
-          >
-            <span>View All</span>
-            <ChevronRight className="w-4 h-4 ml-1" />
-          </Link>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-          {companies.slice(0, 6).map((comp) => (
-            <Link
-              key={comp._id}
-              to={`/companies/${comp.slug}`}
-              className="bg-white rounded-2xl border border-slate-200 hover:border-brand-400 p-5 flex flex-col items-center text-center shadow-sm hover:shadow-md transition group"
-            >
-              {comp.logo ? (
-                <img
-                  src={comp.logo}
-                  alt={comp.name}
-                  className="w-12 h-12 object-contain mb-3 group-hover:scale-105 transition-transform"
-                />
-              ) : (
-                <div className="w-12 h-12 rounded-xl bg-slate-100 flex items-center justify-center text-slate-500 mb-3">
-                  <Building2 className="w-6 h-6" />
-                </div>
-              )}
-              <h3 className="text-sm font-bold text-slate-900 group-hover:text-brand-600 transition truncate w-full">
-                {comp.name}
-              </h3>
-              <p className="text-xs text-slate-400 mt-1 capitalize">{comp.type}</p>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* Latest Experiences */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between mb-8">
-          <div>
-            <h2 className="text-2xl font-extrabold text-slate-900">Latest Interview Experiences</h2>
-            <p className="text-sm text-slate-500">Recently verified placement and internship debriefs</p>
-          </div>
-          <Link
-            to="/experiences"
-            className="inline-flex items-center text-sm font-semibold text-brand-600 hover:text-brand-700"
-          >
-            <span>View All Experiences</span>
-            <ChevronRight className="w-4 h-4 ml-1" />
-          </Link>
-        </div>
-
-        {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <CardSkeleton />
-            <CardSkeleton />
-            <CardSkeleton />
-          </div>
-        ) : latestExperiences.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {latestExperiences.map((exp) => (
-              <ExperienceCard key={exp._id} experience={exp} />
-            ))}
-          </div>
-        ) : (
-          <div className="text-center py-12 bg-white rounded-2xl border border-slate-200 p-8">
-            <p className="text-slate-500">No experiences published yet. Be the first to share one!</p>
-          </div>
-        )}
-      </section>
-
-      {/* Share CTA Banner */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="bg-gradient-to-r from-brand-900 via-brand-800 to-indigo-900 rounded-3xl p-8 sm:p-12 text-white shadow-xl relative overflow-hidden">
-          <div className="max-w-2xl relative z-10 space-y-4">
-            <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-white/10 text-brand-200 text-xs font-semibold">
-              <ShieldCheck className="w-4 h-4 text-emerald-400" />
-              <span>Share anonymously or with your student profile</span>
+        <div className="bg-gradient-to-r from-brand-700 via-brand-600 to-accent-600 rounded-3xl p-8 sm:p-12 text-white shadow-elevated">
+          <div className="max-w-2xl space-y-4">
+            <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-white/15 text-white/95 text-xs font-medium backdrop-blur-sm">
+              <ShieldCheck className="w-4 h-4 text-emerald-300" />
+              <span>Post publicly or anonymously anytime</span>
             </div>
-            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
-              Got Placed? Help Your Juniors Succeed.
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight leading-tight">
+              Recently Interviewed? Help Fellow Students Succeed.
             </h2>
-            <p className="text-brand-100 text-sm sm:text-base leading-relaxed">
-              Your detailed round breakdown can make the difference between rejection
-              and an offer for fellow students. It takes less than 5 minutes to submit.
+            <p className="text-indigo-100 text-[15px] leading-relaxed">
+              Share your round-by-round breakdown, questions asked, and preparation tips.
+              Every verified experience helps candidates walk into their interviews with clarity.
             </p>
             <div className="pt-2">
-              <Link
+              <Button
                 to="/experiences/new"
-                className="inline-flex items-center px-6 py-3.5 bg-white text-brand-900 hover:bg-brand-50 font-bold text-sm rounded-xl shadow-lg transition"
+                variant="secondary"
+                size="lg"
+                className="text-brand-700 font-semibold border-0 shadow-md"
               >
                 <span>Submit Your Experience</span>
-                <ArrowRight className="w-4 h-4 ml-2" />
-              </Link>
+                <ArrowRight className="w-4 h-4" />
+              </Button>
             </div>
           </div>
         </div>

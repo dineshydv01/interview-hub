@@ -1,6 +1,6 @@
 import React from "react";
-import { Link } from "react-router-dom";
 import { Inbox } from "lucide-react";
+import { Button } from "./Button";
 
 export const EmptyState = ({
   icon: Icon = Inbox,
@@ -11,27 +11,23 @@ export const EmptyState = ({
   onAction,
 }) => {
   return (
-    <div className="text-center py-12 px-4 bg-white rounded-2xl border border-slate-200 shadow-sm max-w-lg mx-auto">
-      <div className="w-14 h-14 bg-brand-50 text-brand-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
-        <Icon className="w-7 h-7" />
+    <div className="text-center py-12 px-6 bg-surface rounded-2xl border border-line shadow-card max-w-lg mx-auto">
+      <div className="w-12 h-12 bg-brand-50 text-brand-600 rounded-xl flex items-center justify-center mx-auto mb-4">
+        <Icon className="w-6 h-6" />
       </div>
-      <h3 className="text-lg font-bold text-slate-800 mb-1">{title}</h3>
-      <p className="text-sm text-slate-500 mb-6 max-w-sm mx-auto">{description}</p>
+      <h3 className="text-lg font-semibold text-ink mb-1.5">{title}</h3>
+      <p className="text-sm text-ink-secondary mb-6 max-w-sm mx-auto leading-relaxed">
+        {description}
+      </p>
       {actionLabel && actionLink && (
-        <Link
-          to={actionLink}
-          className="inline-flex items-center justify-center px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold rounded-lg shadow-sm transition"
-        >
+        <Button to={actionLink} variant="primary" size="sm">
           {actionLabel}
-        </Link>
+        </Button>
       )}
       {actionLabel && onAction && !actionLink && (
-        <button
-          onClick={onAction}
-          className="inline-flex items-center justify-center px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold rounded-lg shadow-sm transition"
-        >
+        <Button onClick={onAction} variant="primary" size="sm">
           {actionLabel}
-        </button>
+        </Button>
       )}
     </div>
   );

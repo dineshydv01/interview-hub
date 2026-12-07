@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
   Search,
@@ -8,11 +8,15 @@ import {
   ChevronLeft,
   ChevronRight,
   Briefcase,
+  X,
 } from "lucide-react";
 import api from "../api/client";
 import { ExperienceCard } from "../components/experience/ExperienceCard";
 import { CardSkeleton } from "../components/common/LoadingSpinner";
 import { EmptyState } from "../components/common/EmptyState";
+import { ErrorState } from "../components/common/ErrorState";
+import { Button } from "../components/common/Button";
+import { Select } from "../components/common/FormControls";
 
 export const ExperiencesPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -21,9 +25,10 @@ export const ExperiencesPage = () => {
   const [companies, setCompanies] = useState([]);
   const [pagination, setPagination] = useState({ total: 0, pages: 1, page: 1, limit: 9 });
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
 
-  // Filter state synced with URL search params
+  // URL-synced filters
   const search = searchParams.get("search") || "";
   const selectedCompany = searchParams.get("company") || "";
   const offerType = searchParams.get("offerType") || "";
@@ -32,7 +37,12 @@ export const ExperiencesPage = () => {
   const sort = searchParams.get("sort") || "newest";
   const page = parseInt(searchParams.get("page") || "1", 10);
 
-  // Fetch companies for dropdown filter once
+  // Controlled search input synced with URL param so Reset clears it reliably
+  const [searchInput, setSearchInput] = useState(search);
+  useEffect(() => {
+    setSearchInput(search);
+  }, [search]);
+
   useEffect(() => {
     const fetchCompanies = async () => {
       try {
@@ -45,33 +55,35 @@ export const ExperiencesPage = () => {
     fetchCompanies();
   }, []);
 
-  // Fetch experiences whenever URL params change
-  useEffect(() => {
-    const fetchExperiences = async () => {
-      setLoading(true);
-      try {
-        const queryParams = new URLSearchParams();
-        if (search) queryParams.set("search", search);
-        if (selectedCompany) queryParams.set("company", selectedCompany);
-        if (offerType) queryParams.set("offerType", offerType);
-        if (result) queryParams.set("result", result);
-        if (difficulty) queryParams.set("difficulty", difficulty);
-        if (sort) queryParams.set("sort", sort);
-        queryParams.set("page", page.toString());
-        queryParams.set("limit", "9");
+  const fetchExperiences = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const queryParams = new URLSearchParams();
+      if (search) queryParams.set("search", search);
+      if (selectedCompany) queryParams.set("company", selectedCompany);
+      if (offerType) queryParams.set("offerType", offerType);
+      if (result) queryParams.set("result", result);
+      if (difficulty) queryParams.set("difficulty", difficulty);
+      if (sort) queryParams.set("sort", sort);
+      queryParams.set("page", page.toString());
+      queryParams.set("limit", "9");
 
-        const res = await api.get(`/experiences?${queryParams.toString()}`);
-        setExperiences(res.data.experiences || []);
-        setPagination(res.data.pagination || { total: 0, pages: 1, page: 1, limit: 9 });
-      } catch (err) {
-        console.error("Error fetching experiences:", err);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchExperiences();
+      const res = await api.get(`/experiences?${queryParams.toString()}`);
+      setExperiences(res.data.experiences || []);
+      setPagination(res.data.pagination || { total: 0, pages: 1, page: 1, limit: 9 });
+    } catch (err) {
+      setError(
+        err.response?.data?.message || "Failed to load interview experiences."
+      );
+    } finally {
+      setLoading(false);
+    }
   }, [search, selectedCompany, offerType, result, difficulty, sort, page]);
+
+  useEffect(() => {
+    fetchExperiences();
+  }, [fetchExperiences]);
 
   const updateParam = (key, value) => {
     const next = new URLSearchParams(searchParams);
@@ -80,11 +92,17 @@ export const ExperiencesPage = () => {
     } else {
       next.delete(key);
     }
-    next.set("page", "1"); // Reset to page 1 on filter change
+    next.set("page", "1");
     setSearchParams(next);
   };
 
+  const handleSearchSubmit = (e) => {
+    e.preventDefault();
+    updateParam("search", searchInput.trim());
+  };
+
   const handleResetFilters = () => {
+    setSearchInput("");
     setSearchParams(new URLSearchParams());
   };
 
@@ -95,64 +113,78 @@ export const ExperiencesPage = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const hasActiveFilters = search || selectedCompany || offerType || result || difficulty;
+  const activeFilterCount = [
+    search,
+    selectedCompany,
+    offerType,
+    result,
+    difficulty,
+  ].filter(Boolean).length;
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       {/* Page Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between pb-6 border-b border-slate-200 gap-4 mb-8">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between pb-6 border-b border-line gap-4 mb-8">
         <div>
-          <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">
+          <h1 className="text-[26px] sm:text-[32px] font-bold text-ink tracking-tight">
             Interview Experiences
           </h1>
-          <p className="text-slate-500 text-sm mt-1">
-            Real interview debriefs, question lists, and difficulty ratings from candidate peers
+          <p className="text-ink-secondary text-sm mt-1">
+            Filter real interview rounds, questions, and outcomes across companies
           </p>
         </div>
 
-        {/* Mobile Filter Toggle */}
-        <button
-          onClick={() => setMobileFilterOpen(!mobileFilterOpen)}
-          className="md:hidden inline-flex items-center justify-center space-x-2 px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-semibold text-slate-700 shadow-sm"
+        <Button
+          type="button"
+          variant="secondary"
+          size="md"
+          onClick={() => setMobileFilterOpen((prev) => !prev)}
+          className="lg:hidden self-start sm:self-auto"
         >
-          <Filter className="w-4 h-4 text-slate-500" />
-          <span>Filters {hasActiveFilters && "•"}</span>
-        </button>
+          <Filter className="w-4 h-4 text-ink-secondary" />
+          <span>
+            Filters {activeFilterCount > 0 ? `(${activeFilterCount})` : ""}
+          </span>
+        </Button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-        {/* Filter Sidebar (Desktop & Mobile) */}
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 items-start">
+        {/* Filter Sidebar */}
         <aside
-          className={`md:col-span-1 space-y-6 ${
-            mobileFilterOpen ? "block" : "hidden md:block"
+          className={`lg:col-span-1 lg:sticky lg:top-24 ${
+            mobileFilterOpen ? "block" : "hidden lg:block"
           }`}
         >
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-6">
+          <div className="bg-surface rounded-2xl border border-line p-5 sm:p-6 shadow-card space-y-6">
             <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-              <div className="flex items-center space-x-2 text-slate-900 font-bold text-sm">
+              <div className="flex items-center space-x-2 text-ink font-semibold text-sm">
                 <SlidersHorizontal className="w-4 h-4 text-brand-600" />
-                <span>Filter Experiences</span>
+                <span>Filters</span>
               </div>
-              {hasActiveFilters && (
+              {activeFilterCount > 0 && (
                 <button
+                  type="button"
                   onClick={handleResetFilters}
-                  className="flex items-center space-x-1 text-xs font-semibold text-brand-600 hover:text-brand-700"
+                  className="inline-flex items-center space-x-1 text-xs font-medium text-brand-600 hover:text-brand-700 transition"
                 >
-                  <RotateCcw className="w-3 h-3" />
-                  <span>Reset</span>
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Reset all</span>
                 </button>
               )}
             </div>
 
             {/* Company Filter */}
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+              <label
+                htmlFor="filter-company"
+                className="block text-xs font-semibold uppercase tracking-wider text-ink-secondary mb-2"
+              >
                 Company
               </label>
-              <select
+              <Select
+                id="filter-company"
                 value={selectedCompany}
                 onChange={(e) => updateParam("company", e.target.value)}
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:border-brand-500 focus:bg-white transition"
               >
                 <option value="">All Companies</option>
                 {companies.map((c) => (
@@ -160,51 +192,29 @@ export const ExperiencesPage = () => {
                     {c.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
 
             {/* Offer Type */}
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+              <span className="block text-xs font-semibold uppercase tracking-wider text-ink-secondary mb-2">
                 Role Type
-              </label>
+              </span>
               <div className="grid grid-cols-2 gap-2">
-                {["intern", "fulltime"].map((type) => (
-                  <button
-                    key={type}
-                    type="button"
-                    onClick={() => updateParam("offerType", offerType === type ? "" : type)}
-                    className={`py-2 px-3 text-xs font-semibold rounded-xl border transition ${
-                      offerType === type
-                        ? "bg-brand-50 border-brand-500 text-brand-700 shadow-sm"
-                        : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"
-                    }`}
-                  >
-                    {type === "intern" ? "Internship" : "Full-Time"}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Outcome / Result */}
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
-                Outcome
-              </label>
-              <div className="space-y-1.5">
                 {[
-                  { id: "selected", label: "Selected / Offered" },
-                  { id: "rejected", label: "Rejected" },
-                  { id: "waiting", label: "Pending Decision" },
+                  { id: "intern", label: "Internship" },
+                  { id: "fulltime", label: "Full-Time" },
                 ].map((item) => (
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => updateParam("result", result === item.id ? "" : item.id)}
-                    className={`w-full text-left py-2 px-3 text-xs font-semibold rounded-xl border transition ${
-                      result === item.id
-                        ? "bg-brand-50 border-brand-500 text-brand-700"
-                        : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"
+                    onClick={() =>
+                      updateParam("offerType", offerType === item.id ? "" : item.id)
+                    }
+                    className={`py-2 px-3 text-xs font-medium rounded-xl border transition min-h-[38px] ${
+                      offerType === item.id
+                        ? "bg-brand-50 border-brand-600 text-brand-700"
+                        : "bg-surface border-line text-ink-secondary hover:bg-slate-50 hover:text-ink"
                     }`}
                   >
                     {item.label}
@@ -213,65 +223,122 @@ export const ExperiencesPage = () => {
               </div>
             </div>
 
-            {/* Difficulty Rating */}
+            {/* Outcome / Result */}
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+              <span className="block text-xs font-semibold uppercase tracking-wider text-ink-secondary mb-2">
+                Outcome
+              </span>
+              <div className="space-y-1.5">
+                {[
+                  { id: "selected", label: "Selected / Offered" },
+                  { id: "rejected", label: "Rejected" },
+                  { id: "waiting", label: "Decision Pending" },
+                ].map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => updateParam("result", result === item.id ? "" : item.id)}
+                    className={`w-full text-left py-2 px-3 text-[13px] font-medium rounded-xl border transition min-h-[38px] ${
+                      result === item.id
+                        ? "bg-brand-50 border-brand-600 text-brand-700"
+                        : "bg-surface border-line text-ink-secondary hover:bg-slate-50 hover:text-ink"
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Difficulty Level */}
+            <div>
+              <label
+                htmlFor="filter-difficulty"
+                className="block text-xs font-semibold uppercase tracking-wider text-ink-secondary mb-2"
+              >
                 Difficulty Level
               </label>
-              <select
+              <Select
+                id="filter-difficulty"
                 value={difficulty}
                 onChange={(e) => updateParam("difficulty", e.target.value)}
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:border-brand-500 focus:bg-white transition"
               >
                 <option value="">Any Difficulty</option>
-                <option value="1">1 Star - Very Easy</option>
-                <option value="2">2 Stars - Easy</option>
-                <option value="3">3 Stars - Moderate</option>
-                <option value="4">4 Stars - Hard</option>
-                <option value="5">5 Stars - Very Hard</option>
-              </select>
+                <option value="1">1 Star — Very Easy</option>
+                <option value="2">2 Stars — Easy</option>
+                <option value="3">3 Stars — Moderate</option>
+                <option value="4">4 Stars — Hard</option>
+                <option value="5">5 Stars — Very Hard</option>
+              </Select>
             </div>
           </div>
         </aside>
 
-        {/* Main Feed Content */}
-        <section className="md:col-span-3 space-y-6">
-          {/* Search bar & Sorting bar */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-3">
-            <div className="relative w-full sm:w-80">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                defaultValue={search}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    updateParam("search", e.target.value.trim());
-                  }
-                }}
-                onBlur={(e) => updateParam("search", e.target.value.trim())}
-                placeholder="Search roles, questions, keywords..."
-                className="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-brand-500 focus:bg-white transition"
-              />
-            </div>
+        {/* Main Content */}
+        <section className="lg:col-span-3 space-y-6">
+          {/* Search & Sort Toolbar */}
+          <div className="bg-surface rounded-2xl border border-line p-4 shadow-card flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            <form onSubmit={handleSearchSubmit} className="relative flex-1 sm:max-w-sm flex items-center gap-2">
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  aria-label="Search roles, questions, or keywords"
+                  placeholder="Search roles, questions, keywords..."
+                  className="w-full pl-10 pr-8 py-2 min-h-[40px] bg-surface border border-line rounded-xl text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 transition"
+                />
+                {searchInput && (
+                  <button
+                    type="button"
+                    aria-label="Clear search"
+                    onClick={() => {
+                      setSearchInput("");
+                      if (search) updateParam("search", "");
+                    }}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink p-0.5"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+              <Button type="submit" variant="soft" size="sm" className="min-h-[40px]">
+                Search
+              </Button>
+            </form>
 
-            <div className="flex items-center space-x-2 w-full sm:w-auto justify-end">
-              <span className="text-xs text-slate-400 font-semibold uppercase">Sort:</span>
-              <select
-                value={sort}
-                onChange={(e) => updateParam("sort", e.target.value)}
-                className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:outline-none focus:border-brand-500 transition"
-              >
-                <option value="newest">Most Recent</option>
-                <option value="upvotes">Most Upvoted</option>
-                <option value="difficulty-desc">Hardest First</option>
-                <option value="difficulty-asc">Easiest First</option>
-                <option value="oldest">Oldest First</option>
-              </select>
+            <div className="flex items-center justify-between sm:justify-end gap-3">
+              <span className="text-xs text-ink-secondary font-medium">
+                {!loading && `${pagination.total} ${pagination.total === 1 ? "result" : "results"}`}
+              </span>
+              <div className="flex items-center space-x-2">
+                <label
+                  htmlFor="sort-experiences"
+                  className="text-xs text-ink-secondary font-semibold uppercase tracking-wider"
+                >
+                  Sort:
+                </label>
+                <select
+                  id="sort-experiences"
+                  value={sort}
+                  onChange={(e) => updateParam("sort", e.target.value)}
+                  className="px-3 py-2 min-h-[38px] bg-surface border border-line rounded-xl text-[13px] font-medium text-ink focus:outline-none focus:border-brand-600 cursor-pointer"
+                >
+                  <option value="newest">Most Recent</option>
+                  <option value="upvotes">Most Upvoted</option>
+                  <option value="difficulty-desc">Hardest First</option>
+                  <option value="difficulty-asc">Easiest First</option>
+                  <option value="oldest">Oldest First</option>
+                </select>
+              </div>
             </div>
           </div>
 
-          {/* Cards Grid / Empty / Loading */}
-          {loading ? (
+          {/* Results Grid */}
+          {error ? (
+            <ErrorState message={error} onRetry={fetchExperiences} />
+          ) : loading ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <CardSkeleton />
               <CardSkeleton />
@@ -294,47 +361,51 @@ export const ExperiencesPage = () => {
             />
           )}
 
-          {/* Pagination Controls */}
-          {pagination.pages > 1 && (
-            <div className="pt-8 flex items-center justify-between border-t border-slate-200">
-              <p className="text-xs text-slate-500 font-medium">
-                Showing page <span className="font-bold text-slate-700">{pagination.page}</span> of{" "}
-                <span className="font-bold text-slate-700">{pagination.pages}</span> (
-                {pagination.total} total reviews)
+          {/* Pagination */}
+          {!error && pagination.pages > 1 && (
+            <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-line">
+              <p className="text-[13px] text-ink-secondary">
+                Page <span className="font-semibold text-ink">{pagination.page}</span> of{" "}
+                <span className="font-semibold text-ink">{pagination.pages}</span> (
+                {pagination.total} total)
               </p>
 
-              <div className="flex items-center space-x-2">
+              <div className="flex items-center space-x-1.5 flex-wrap justify-center">
                 <button
+                  type="button"
+                  aria-label="Previous page"
                   disabled={pagination.page <= 1}
                   onClick={() => handlePageChange(pagination.page - 1)}
-                  className="p-2 border border-slate-200 rounded-xl hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed text-slate-600 transition"
+                  className="p-2 min-w-[36px] min-h-[36px] border border-line bg-surface rounded-xl hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed text-ink-secondary transition flex items-center justify-center"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
 
-                <div className="flex items-center space-x-1 text-sm font-semibold">
-                  {Array.from({ length: pagination.pages }).map((_, i) => {
-                    const p = i + 1;
-                    return (
-                      <button
-                        key={p}
-                        onClick={() => handlePageChange(p)}
-                        className={`w-8 h-8 rounded-xl transition ${
-                          pagination.page === p
-                            ? "bg-brand-600 text-white font-bold shadow-sm"
-                            : "text-slate-600 hover:bg-slate-100"
-                        }`}
-                      >
-                        {p}
-                      </button>
-                    );
-                  })}
-                </div>
+                {Array.from({ length: pagination.pages }).map((_, i) => {
+                  const p = i + 1;
+                  return (
+                    <button
+                      key={p}
+                      type="button"
+                      onClick={() => handlePageChange(p)}
+                      aria-current={pagination.page === p ? "page" : undefined}
+                      className={`min-w-[36px] min-h-[36px] px-2.5 rounded-xl text-[13px] font-medium transition ${
+                        pagination.page === p
+                          ? "bg-brand-600 text-white shadow-sm"
+                          : "bg-surface border border-line text-ink-secondary hover:bg-slate-50 hover:text-ink"
+                      }`}
+                    >
+                      {p}
+                    </button>
+                  );
+                })}
 
                 <button
+                  type="button"
+                  aria-label="Next page"
                   disabled={pagination.page >= pagination.pages}
                   onClick={() => handlePageChange(pagination.page + 1)}
-                  className="p-2 border border-slate-200 rounded-xl hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed text-slate-600 transition"
+                  className="p-2 min-w-[36px] min-h-[36px] border border-line bg-surface rounded-xl hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed text-ink-secondary transition flex items-center justify-center"
                 >
                   <ChevronRight className="w-4 h-4" />
                 </button>

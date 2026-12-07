@@ -1,7 +1,9 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Sparkles, Mail, Lock, User, GraduationCap, ArrowRight, AlertCircle } from "lucide-react";
+import { Sparkles, Mail, Lock, User, ArrowRight, AlertCircle } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { FormField, Input } from "../components/common/FormControls";
+import { Button } from "../components/common/Button";
 
 export const RegisterPage = () => {
   const [name, setName] = useState("");
@@ -47,119 +49,106 @@ export const RegisterPage = () => {
   };
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center px-4 py-12">
+    <div className="min-h-[82vh] flex items-center justify-center px-4 py-12">
       <div className="max-w-md w-full space-y-6">
         <div className="text-center space-y-2">
-          <div className="w-12 h-12 rounded-2xl bg-brand-600 text-white flex items-center justify-center mx-auto shadow-md shadow-brand-500/20">
+          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-brand-600 to-accent-600 text-white flex items-center justify-center mx-auto shadow-card">
             <Sparkles className="w-6 h-6" />
           </div>
-          <h2 className="text-3xl font-extrabold text-slate-900 tracking-tight">
+          <h1 className="text-[28px] sm:text-[32px] font-bold text-ink tracking-tight">
             Create an Account
-          </h2>
-          <p className="text-sm text-slate-500">
-            Join thousands of engineering students sharing placement debriefs
+          </h1>
+          <p className="text-sm text-ink-secondary">
+            Join students sharing verified interview experiences
           </p>
         </div>
 
-        <div className="bg-white rounded-3xl border border-slate-200 p-8 shadow-sm space-y-6">
+        <div className="bg-surface rounded-2xl border border-line p-6 sm:p-8 shadow-card space-y-6">
           {error && (
-            <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center space-x-2">
-              <AlertCircle className="w-4 h-4 flex-shrink-0" />
+            <div
+              role="alert"
+              className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-[13px] font-medium flex items-start space-x-2.5"
+            >
+              <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
               <span>{error}</span>
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
-                Full Name *
-              </label>
-              <div className="relative">
-                <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Arjun Sharma"
-                  className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-brand-500 focus:bg-white text-slate-800 transition"
-                />
-              </div>
-            </div>
+            <FormField label="Full Name" htmlFor="reg-name" required>
+              <Input
+                id="reg-name"
+                type="text"
+                icon={User}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="e.g. Arjun Sharma"
+                autoComplete="name"
+              />
+            </FormField>
 
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
-                Email Address *
-              </label>
-              <div className="relative">
-                <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="name@university.edu"
-                  className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-brand-500 focus:bg-white text-slate-800 transition"
-                />
-              </div>
-            </div>
+            <FormField label="Email Address" htmlFor="reg-email" required>
+              <Input
+                id="reg-email"
+                type="email"
+                icon={Mail}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="name@university.edu"
+                autoComplete="email"
+              />
+            </FormField>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
-                  Academic Branch
-                </label>
-                <input
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <FormField label="Academic Branch" htmlFor="reg-branch">
+                <Input
+                  id="reg-branch"
                   type="text"
                   value={branch}
                   onChange={(e) => setBranch(e.target.value)}
                   placeholder="CSE, IT, ECE..."
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:border-brand-500 focus:bg-white"
                 />
-              </div>
+              </FormField>
 
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
-                  Graduation Year
-                </label>
-                <input
+              <FormField label="Graduation Year" htmlFor="reg-grad">
+                <Input
+                  id="reg-grad"
                   type="number"
                   value={graduationYear}
                   onChange={(e) => setGraduationYear(e.target.value)}
                   min="2020"
                   max="2030"
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:border-brand-500 focus:bg-white"
                 />
-              </div>
+              </FormField>
             </div>
 
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
-                Password *
-              </label>
-              <div className="relative">
-                <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Min 6 characters"
-                  className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-brand-500 focus:bg-white text-slate-800 transition"
-                />
-              </div>
-            </div>
+            <FormField label="Password" htmlFor="reg-password" required hint="Minimum 6 characters">
+              <Input
+                id="reg-password"
+                type="password"
+                icon={Lock}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                autoComplete="new-password"
+              />
+            </FormField>
 
-            <button
+            <Button
               type="submit"
+              variant="primary"
+              size="lg"
               disabled={submitting}
-              className="w-full mt-2 py-3 px-4 bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm rounded-xl shadow-md shadow-brand-500/20 transition flex items-center justify-center space-x-2 disabled:opacity-50"
+              className="w-full mt-2"
             >
-              <span>{submitting ? "Creating Account..." : "Create Free Account"}</span>
+              <span>{submitting ? "Creating Account..." : "Create Account"}</span>
               <ArrowRight className="w-4 h-4" />
-            </button>
+            </Button>
           </form>
 
-          <div className="pt-4 border-t border-slate-100 text-center text-xs text-slate-500">
+          <div className="pt-4 border-t border-slate-100 text-center text-[13px] text-ink-secondary">
             Already have an account?{" "}
-            <Link to="/login" className="font-bold text-brand-600 hover:underline">
+            <Link to="/login" className="font-semibold text-brand-600 hover:text-brand-700 hover:underline">
               Sign In
             </Link>
           </div>

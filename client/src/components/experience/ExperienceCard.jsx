@@ -1,8 +1,9 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ThumbsUp, Building2, Calendar, User, ArrowRight, Layers } from "lucide-react";
+import { ThumbsUp, Calendar, User, ArrowRight, Layers } from "lucide-react";
 import { ResultBadge, OfferTypeBadge } from "../common/Badge";
 import { DifficultyStars } from "../common/DifficultyStars";
+import { CompanyLogo } from "../common/CompanyLogo";
 import { useAuth } from "../../context/AuthContext";
 import api from "../../api/client";
 
@@ -25,7 +26,6 @@ export const ExperienceCard = ({ experience, onUpvoteChange }) => {
     if (isLiking) return;
     setIsLiking(true);
 
-    // Optimistic UI update
     const prevUpvoted = upvoted;
     const prevCount = upvoteCount;
     setUpvoted(!prevUpvoted);
@@ -39,7 +39,6 @@ export const ExperienceCard = ({ experience, onUpvoteChange }) => {
         onUpvoteChange(experience._id, res.data.hasUpvoted, res.data.upvoteCount);
       }
     } catch {
-      // Revert if error
       setUpvoted(prevUpvoted);
       setUpvoteCount(prevCount);
     } finally {
@@ -50,32 +49,28 @@ export const ExperienceCard = ({ experience, onUpvoteChange }) => {
   const roundsCount = experience.rounds?.length || 0;
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 hover:border-brand-300 hover:shadow-lg transition-all duration-200 p-6 flex flex-col justify-between group">
+    <article className="bg-surface rounded-2xl border border-line shadow-card hover:border-brand-300 hover:shadow-card-hover transition-all duration-200 p-6 flex flex-col justify-between group">
       <div>
-        {/* Card Header: Company logo & Badges */}
+        {/* Card Header: Company Logo, Title & Badges */}
         <div className="flex items-start justify-between gap-3 mb-4">
-          <div className="flex items-center space-x-3">
-            {experience.company?.logo ? (
-              <img
-                src={experience.company.logo}
-                alt={experience.company.name}
-                className="w-12 h-12 object-contain rounded-xl p-1.5 bg-slate-50 border border-slate-100 flex-shrink-0"
-              />
-            ) : (
-              <div className="w-12 h-12 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-500 flex-shrink-0">
-                <Building2 className="w-6 h-6" />
-              </div>
-            )}
-            <div>
+          <div className="flex items-start space-x-3 min-w-0">
+            <CompanyLogo
+              src={experience.company?.logo}
+              name={experience.company?.name || "Company"}
+              size="md"
+            />
+            <div className="min-w-0">
               <Link
                 to={`/companies/${experience.company?.slug || ""}`}
-                className="text-sm font-semibold text-slate-500 hover:text-brand-600 transition"
+                className="text-[13px] font-medium text-ink-secondary hover:text-brand-600 transition-colors block truncate"
               >
                 {experience.company?.name || "Company"}
               </Link>
-              <h3 className="text-base font-bold text-slate-900 group-hover:text-brand-600 transition line-clamp-1">
-                {experience.role}
-              </h3>
+              <Link to={`/experiences/${experience._id}`} className="block">
+                <h3 className="text-[18px] font-semibold text-ink group-hover:text-brand-600 transition-colors leading-snug line-clamp-2 mt-0.5">
+                  {experience.role}
+                </h3>
+              </Link>
             </div>
           </div>
 
@@ -85,73 +80,80 @@ export const ExperienceCard = ({ experience, onUpvoteChange }) => {
           </div>
         </div>
 
-        {/* Difficulty & Rounds Count */}
-        <div className="flex items-center justify-between py-2.5 px-3 bg-slate-50 rounded-xl mb-4 text-xs text-slate-600">
+        {/* Difficulty & Rounds Strip */}
+        <div className="flex items-center justify-between py-2.5 px-3.5 bg-slate-50 border border-slate-100 rounded-xl mb-4 text-[13px] text-ink-secondary">
           <div className="flex items-center space-x-1.5">
-            <span className="font-medium text-slate-500">Difficulty:</span>
+            <span className="font-medium">Difficulty</span>
             <DifficultyStars difficulty={experience.overallDifficulty} size="sm" />
           </div>
-          <div className="flex items-center space-x-1 font-medium">
-            <Layers className="w-3.5 h-3.5 text-slate-400" />
-            <span>{roundsCount} {roundsCount === 1 ? "Round" : "Rounds"}</span>
+          <div className="flex items-center space-x-1.5 font-medium text-ink">
+            <Layers className="w-3.5 h-3.5 text-brand-600" />
+            <span>
+              {roundsCount} {roundsCount === 1 ? "Round" : "Rounds"}
+            </span>
           </div>
         </div>
 
-        {/* Tips snippet or Preview */}
-        {experience.tips && (
-          <p className="text-sm text-slate-600 line-clamp-2 mb-4 leading-relaxed italic">
-            "{experience.tips}"
+        {/* Preparation Tips Snippet */}
+        {experience.tips ? (
+          <p className="text-sm text-ink-secondary line-clamp-2 mb-5 leading-relaxed">
+            “{experience.tips}”
+          </p>
+        ) : (
+          <p className="text-sm text-ink-muted line-clamp-2 mb-5 leading-relaxed">
+            View complete round-by-round breakdown and questions asked during this process.
           </p>
         )}
       </div>
 
-      {/* Footer: Author / Year & Actions */}
-      <div className="pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-        <div className="flex items-center space-x-2">
+      {/* Footer: Author, Year, Upvote & Link */}
+      <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-2 text-[13px] text-ink-secondary">
+        <div className="flex items-center space-x-2 min-w-0">
           {experience.isAnonymous || !experience.author ? (
-            <div className="flex items-center space-x-1.5 text-slate-400 font-medium">
-              <User className="w-3.5 h-3.5" />
-              <span>Anonymous Student</span>
+            <div className="flex items-center space-x-1.5 text-ink-muted font-medium truncate">
+              <User className="w-3.5 h-3.5 flex-shrink-0" />
+              <span className="truncate">Anonymous</span>
             </div>
           ) : (
-            <div className="flex items-center space-x-1.5 font-medium text-slate-700">
-              <div className="w-5 h-5 rounded-full bg-brand-100 text-brand-700 flex items-center justify-center font-bold text-[10px]">
-                {experience.author.name.slice(0, 1)}
+            <div className="flex items-center space-x-1.5 font-medium text-ink min-w-0">
+              <div className="w-5 h-5 rounded-full bg-brand-100 text-brand-700 flex items-center justify-center font-semibold text-[10px] flex-shrink-0">
+                {experience.author.name.slice(0, 1).toUpperCase()}
               </div>
-              <span className="truncate max-w-[100px]">{experience.author.name}</span>
+              <span className="truncate max-w-[110px]">{experience.author.name}</span>
             </div>
           )}
-          <span>•</span>
-          <span className="flex items-center">
-            <Calendar className="w-3.5 h-3.5 mr-1 text-slate-400" />
+          <span className="text-slate-300">•</span>
+          <span className="flex items-center flex-shrink-0">
+            <Calendar className="w-3.5 h-3.5 mr-1 text-ink-muted" />
             {experience.year}
           </span>
         </div>
 
-        <div className="flex items-center space-x-2">
-          {/* Upvote Pill */}
+        <div className="flex items-center space-x-1.5 flex-shrink-0">
           <button
+            type="button"
             onClick={handleUpvote}
-            className={`inline-flex items-center space-x-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition ${
+            aria-label={upvoted ? "Remove upvote" : "Upvote experience"}
+            aria-pressed={upvoted}
+            className={`inline-flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition min-h-[32px] ${
               upvoted
                 ? "bg-brand-50 text-brand-600 border border-brand-200"
-                : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                : "bg-slate-100/80 text-ink-secondary hover:bg-slate-200/70 hover:text-ink"
             }`}
           >
             <ThumbsUp className={`w-3.5 h-3.5 ${upvoted ? "fill-brand-600" : ""}`} />
-            <span>{upvoteCount}</span>
+            <span className="tabular-nums">{upvoteCount}</span>
           </button>
 
-          {/* View Details Link */}
           <Link
             to={`/experiences/${experience._id}`}
-            className="inline-flex items-center p-1.5 text-brand-600 hover:bg-brand-50 rounded-lg transition"
-            title="Read full experience"
+            aria-label={`Read ${experience.role} experience at ${experience.company?.name || "company"}`}
+            className="inline-flex items-center justify-center w-8 h-8 text-brand-600 hover:bg-brand-50 rounded-lg transition"
           >
-            <ArrowRight className="w-4 h-4" />
+            <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
           </Link>
         </div>
       </div>
-    </div>
+    </article>
   );
 };
