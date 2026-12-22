@@ -78,15 +78,25 @@ export const CompanyTypeBadge = ({ type }) => {
     product: "bg-brand-50 text-brand-700 border-brand-200/80",
     service: "bg-blue-50 text-blue-700 border-blue-200/80",
     startup: "bg-accent-50 text-accent-700 border-accent-100",
+    "non-tech": "bg-amber-50 text-amber-700 border-amber-200/80",
+    other: "bg-slate-100 text-slate-700 border-line",
+  };
+
+  const labels = {
+    product: "Product",
+    service: "Service",
+    startup: "Startup",
+    "non-tech": "Non-tech",
+    other: "Other",
   };
 
   return (
     <span
-      className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium border capitalize ${
+      className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium border ${
         styles[type] || "bg-slate-50 text-slate-700 border-line"
       }`}
     >
-      {type}
+      {labels[type] || type}
     </span>
   );
 };

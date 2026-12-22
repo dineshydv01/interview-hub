@@ -19,7 +19,7 @@ const companySchema = new mongoose.Schema(
         },
         type: {
             type: String,
-            enum: ["product", "service", "startup"],
+            enum: ["product", "service", "startup", "non-tech", "other"],
             default: "product",
         },
         description: {

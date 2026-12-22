@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import {
-  Sparkles,
   PlusCircle,
   Briefcase,
   Building2,
@@ -14,6 +13,7 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { Button } from "../common/Button";
+import { BrandLogo } from "../common/BrandLogo";
 
 export const Navbar = () => {
   const { user, isAuthenticated, isAdmin, logout } = useAuth();
@@ -64,14 +64,9 @@ export const Navbar = () => {
           <Link
             to="/"
             onClick={() => setMenuOpen(false)}
-            className="flex items-center space-x-2.5 group focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 rounded-lg"
+            className="flex items-center group focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 rounded-lg"
           >
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-600 to-accent-600 flex items-center justify-center text-white shadow-sm group-hover:shadow transition">
-              <Sparkles className="w-5 h-5" />
-            </div>
-            <span className="text-lg font-bold tracking-tight text-ink">
-              Interview<span className="text-brand-600">Hub</span>
-            </span>
+            <BrandLogo size="md" />
           </Link>
 
           {/* Desktop Navigation */}

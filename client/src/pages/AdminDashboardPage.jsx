@@ -798,8 +798,10 @@ export const AdminDashboardPage = () => {
                 onChange={(e) => setCompanyForm({ ...companyForm, type: e.target.value })}
               >
                 <option value="product">Product</option>
-                <option value="startup">Startup</option>
                 <option value="service">Service</option>
+                <option value="startup">Startup</option>
+                <option value="non-tech">Non-tech</option>
+                <option value="other">Other</option>
               </Select>
             </FormField>
 

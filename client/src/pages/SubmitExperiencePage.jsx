@@ -32,6 +32,9 @@ export const SubmitExperiencePage = () => {
   const [step, setStep] = useState(1);
 
   const [company, setCompany] = useState(searchParams.get("company") || "");
+  const [companyMode, setCompanyMode] = useState("select"); // "select" | "manual"
+  const [customCompanyName, setCustomCompanyName] = useState("");
+  const [customCompanyType, setCustomCompanyType] = useState("product");
   const [role, setRole] = useState("");
   const [year, setYear] = useState(new Date().getFullYear());
   const [offerType, setOfferType] = useState("fulltime");
@@ -55,12 +58,26 @@ export const SubmitExperiencePage = () => {
     setLoadError("");
     try {
       const compRes = await api.get("/companies");
-      setCompanies(compRes.data || []);
+      const loadedCompanies = Array.isArray(compRes.data) ? compRes.data : [];
 
       if (id) {
         const expRes = await api.get(`/experiences/${id}`);
         const exp = expRes.data;
-        setCompany(exp.company?._id || exp.company);
+        const expCompanyObj =
+          exp.company && typeof exp.company === "object" ? exp.company : null;
+        const expCompanyId = expCompanyObj?._id || exp.company || "";
+
+        if (
+          expCompanyObj &&
+          expCompanyId &&
+          !loadedCompanies.some((c) => c._id === expCompanyId)
+        ) {
+          setCompanies([...loadedCompanies, expCompanyObj]);
+        } else {
+          setCompanies(loadedCompanies);
+        }
+
+        setCompany(expCompanyId);
         setRole(exp.role);
         setYear(exp.year);
         setOfferType(exp.offerType);
@@ -76,6 +93,8 @@ export const SubmitExperiencePage = () => {
             }))
           );
         }
+      } else {
+        setCompanies(loadedCompanies);
       }
     } catch (err) {
       setLoadError(
@@ -150,9 +169,33 @@ export const SubmitExperiencePage = () => {
     );
   };
 
+  const isManualCompany = companyMode === "manual";
+
+  const switchToManualMode = () => {
+    setCompanyMode("manual");
+    setCompany("");
+  };
+
+  const switchToSelectMode = () => {
+    setCompanyMode("select");
+    setCustomCompanyName("");
+    setCustomCompanyType("product");
+  };
+
+  const matchedExistingCompany = isManualCompany && customCompanyName.trim()
+    ? companies.find(
+        (c) =>
+          c.name.trim().toLowerCase() === customCompanyName.trim().toLowerCase()
+      )
+    : null;
+
   const validateStep1 = () => {
-    if (!company) {
-      setToast({ message: "Please select a company", type: "error" });
+    if (!isManualCompany && !company) {
+      setToast({ message: "Please select a company or enter one manually", type: "error" });
+      return false;
+    }
+    if (isManualCompany && !customCompanyName.trim()) {
+      setToast({ message: "Please enter the company name", type: "error" });
       return false;
     }
     if (!role.trim()) {
@@ -193,7 +236,12 @@ export const SubmitExperiencePage = () => {
       }));
 
       const payload = {
-        company,
+        ...(isManualCompany
+          ? {
+              customCompanyName: customCompanyName.trim(),
+              customCompanyType,
+            }
+          : { company }),
         role: role.trim(),
         year: Number(year),
         offerType,
@@ -327,20 +375,100 @@ export const SubmitExperiencePage = () => {
               1. General Opportunity Details
             </h2>
 
-            <FormField label="Company Name" htmlFor="exp-company" required>
-              <Select
-                id="exp-company"
-                value={company}
-                onChange={(e) => setCompany(e.target.value)}
-              >
-                <option value="">Select Company</option>
-                {companies.map((c) => (
-                  <option key={c._id} value={c._id}>
-                    {c.name} ({c.type})
-                  </option>
-                ))}
-              </Select>
-            </FormField>
+            {!isManualCompany ? (
+              <div className="space-y-2.5">
+                <FormField label="Company Name" htmlFor="exp-company" required>
+                  <Select
+                    id="exp-company"
+                    value={company}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val === "__other__") {
+                        switchToManualMode();
+                      } else {
+                        setCompany(val);
+                        setCustomCompanyName("");
+                      }
+                    }}
+                  >
+                    <option value="">Select Company</option>
+                    {companies.map((c) => (
+                      <option key={c._id} value={c._id}>
+                        {c.name} ({c.type})
+                      </option>
+                    ))}
+                    <option value="__other__">Other / Company Not Listed</option>
+                  </Select>
+                </FormField>
+
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-ink-secondary">
+                    Showing {companies.length} listed{" "}
+                    {companies.length === 1 ? "company" : "companies"} from database.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={switchToManualMode}
+                    className="font-semibold text-brand-600 hover:text-brand-700 hover:underline focus:outline-none"
+                  >
+                    Company not listed? Enter company name manually.
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="p-4 bg-slate-50 border border-line rounded-xl space-y-4 animate-fadeIn">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-line">
+                  <span className="text-xs font-semibold text-ink uppercase tracking-wider">
+                    Manual Company Entry
+                  </span>
+                  <button
+                    type="button"
+                    onClick={switchToSelectMode}
+                    className="text-xs font-semibold text-brand-600 hover:text-brand-700 hover:underline focus:outline-none"
+                  >
+                    Choose from listed companies instead
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="sm:col-span-2">
+                    <FormField
+                      label="Company Name"
+                      htmlFor="exp-custom-company"
+                      required
+                      hint={
+                        matchedExistingCompany
+                          ? `Already listed as "${matchedExistingCompany.name}" — submitting will link to this existing company.`
+                          : "Enter the full name of the company you interviewed with."
+                      }
+                    >
+                      <Input
+                        id="exp-custom-company"
+                        type="text"
+                        value={customCompanyName}
+                        onChange={(e) => setCustomCompanyName(e.target.value)}
+                        placeholder="Enter company name"
+                        required
+                      />
+                    </FormField>
+                  </div>
+
+                  <FormField label="Company Type" htmlFor="exp-custom-company-type">
+                    <Select
+                      id="exp-custom-company-type"
+                      value={customCompanyType}
+                      onChange={(e) => setCustomCompanyType(e.target.value)}
+                    >
+                      <option value="product">Product</option>
+                      <option value="service">Service</option>
+                      <option value="startup">Startup</option>
+                      <option value="non-tech">Non-tech</option>
+                      <option value="other">Other</option>
+                    </Select>
+                  </FormField>
+                </div>
+              </div>
+            )}
 
             <FormField label="Job Role / Designation" htmlFor="exp-role" required>
               <Input

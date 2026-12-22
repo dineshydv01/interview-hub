@@ -1,6 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { Sparkles, Heart } from "lucide-react";
+import { Heart } from "lucide-react";
+import { BrandLogo } from "../common/BrandLogo";
 
 export const Footer = () => {
   return (
@@ -9,13 +10,8 @@ export const Footer = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8">
           {/* Brand info */}
           <div className="sm:col-span-2 space-y-3.5">
-            <Link to="/" className="inline-flex items-center space-x-2.5">
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-brand-600 to-accent-600 flex items-center justify-center text-white shadow-sm">
-                <Sparkles className="w-4 h-4" />
-              </div>
-              <span className="text-lg font-bold tracking-tight text-ink">
-                Interview<span className="text-brand-600">Hub</span>
-              </span>
+            <Link to="/" className="inline-flex items-center">
+              <BrandLogo size="sm" />
             </Link>
             <p className="text-ink-secondary text-sm max-w-sm leading-relaxed">
               Helping students and software engineers prepare smarter with verified,
@@ -91,7 +87,7 @@ export const Footer = () => {
         </div>
 
         <div className="mt-10 pt-6 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-2 text-[13px] text-ink-secondary">
-          <p>© {new Date().getFullYear()} Interview Hub. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} Interview Experience Hub. All rights reserved.</p>
           <p className="flex items-center">
             Built with <Heart className="w-3.5 h-3.5 text-semantic-error mx-1.5 fill-semantic-error" /> for students & engineers
           </p>

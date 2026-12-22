@@ -70,8 +70,10 @@ export const CompaniesPage = () => {
             {[
               { id: "", label: "All" },
               { id: "product", label: "Product" },
-              { id: "startup", label: "Startup" },
               { id: "service", label: "Service" },
+              { id: "startup", label: "Startup" },
+              { id: "non-tech", label: "Non-tech" },
+              { id: "other", label: "Other" },
             ].map((tab) => (
               <button
                 key={tab.id}

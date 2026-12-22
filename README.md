@@ -105,17 +105,6 @@ Visit **http://localhost:5173** in your browser!
 
 ---
 
-## 🔑 Demo Credentials
-
-| Role | Email | Password | Access |
-| :--- | :--- | :--- | :--- |
-| **Admin** | `admin@interviewhub.com` | `adminpassword123` | Full access, moderation review queue, company management, user role management |
-| **Student** | `arjun@example.com` | `password123` | Student dashboard, experience submission, profile settings, upvoting |
-
-*(Note: The login page includes quick-fill buttons for both demo accounts for easy testing!)*
-
----
-
 ## 📡 API Endpoints Overview
 
 ### Authentication (`/api/auth`)

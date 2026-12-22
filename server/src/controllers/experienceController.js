@@ -39,20 +39,94 @@ const populateOptions = [
     { path: "author", select: "name branch graduationYear avatar" },
 ];
 
+const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const buildCompanySlug = (name) =>
+    name
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "");
+
+/**
+ * Resolves either an existing Company ID or a manually entered company name
+ * (reusing any case-insensitive / slug match to prevent duplicates).
+ */
+const resolveCompanyId = async ({ companyId, customCompanyName, customCompanyType }, res) => {
+    const trimmedCustom = typeof customCompanyName === "string" ? customCompanyName.trim() : "";
+
+    if (trimmedCustom) {
+        const slug = buildCompanySlug(trimmedCustom);
+        if (!slug) {
+            res.status(400);
+            throw new Error("Please enter a valid company name");
+        }
+
+        const existing = await Company.findOne({
+            $or: [
+                { slug },
+                { name: new RegExp(`^${escapeRegex(trimmedCustom)}$`, "i") },
+            ],
+        });
+        if (existing) {
+            return existing._id;
+        }
+
+        const validType = ["product", "service", "startup", "non-tech", "other"].includes(
+            customCompanyType
+        )
+            ? customCompanyType
+            : "product";
+
+        try {
+            const created = await Company.create({
+                name: trimmedCustom,
+                type: validType,
+            });
+            return created._id;
+        } catch (err) {
+            // Handle concurrent duplicate creation gracefully
+            if (err.code === 11000) {
+                const retry = await Company.findOne({ slug });
+                if (retry) return retry._id;
+            }
+            throw err;
+        }
+    }
+
+    if (companyId) {
+        const company = await Company.findById(companyId);
+        if (!company) {
+            res.status(400);
+            throw new Error("Specified company does not exist");
+        }
+        return company._id;
+    }
+
+    return null;
+};
+
 // POST /api/experiences (logged-in)
 export const createExperience = async (req, res, next) => {
     try {
         const data = pick(req.body, ALLOWED);
+        const { customCompanyName, customCompanyType } = req.body;
 
-        if (!data.company || !data.role || !data.year || !data.offerType || !data.result || !data.overallDifficulty) {
+        const resolvedCompanyId = await resolveCompanyId(
+            { companyId: data.company, customCompanyName, customCompanyType },
+            res
+        );
+
+        if (
+            !resolvedCompanyId ||
+            !data.role ||
+            !data.year ||
+            !data.offerType ||
+            !data.result ||
+            !data.overallDifficulty
+        ) {
             res.status(400);
             throw new Error("Missing required fields for interview experience");
-        }
-
-        const company = await Company.findById(data.company);
-        if (!company) {
-            res.status(400);
-            throw new Error("Specified company does not exist");
         }
 
         if (!Array.isArray(data.rounds) || data.rounds.length === 0) {
@@ -63,6 +137,7 @@ export const createExperience = async (req, res, next) => {
         // Author is always current user, status is forced to pending
         const experience = await Experience.create({
             ...data,
+            company: resolvedCompanyId,
             author: req.user._id,
             status: "pending",
             rejectionReason: undefined,
@@ -257,13 +332,20 @@ export const updateExperience = async (req, res, next) => {
         }
 
         const data = pick(req.body, ALLOWED);
+        const { customCompanyName, customCompanyType } = req.body;
 
-        if (data.company) {
-            const company = await Company.findById(data.company);
-            if (!company) {
-                res.status(400);
-                throw new Error("Company does not exist");
-            }
+        if (!data.company) {
+            delete data.company;
+        }
+
+        if (
+            data.company ||
+            (typeof customCompanyName === "string" && customCompanyName.trim())
+        ) {
+            data.company = await resolveCompanyId(
+                { companyId: data.company, customCompanyName, customCompanyType },
+                res
+            );
         }
 
         if (data.rounds && (!Array.isArray(data.rounds) || data.rounds.length === 0)) {

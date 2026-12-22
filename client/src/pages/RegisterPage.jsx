@@ -1,9 +1,10 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Sparkles, Mail, Lock, User, ArrowRight, AlertCircle } from "lucide-react";
+import { Mail, Lock, User, ArrowRight, AlertCircle } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { FormField, Input } from "../components/common/FormControls";
 import { Button } from "../components/common/Button";
+import { BrandLogo } from "../components/common/BrandLogo";
 
 export const RegisterPage = () => {
   const [name, setName] = useState("");
@@ -51,15 +52,15 @@ export const RegisterPage = () => {
   return (
     <div className="min-h-[82vh] flex items-center justify-center px-4 py-12">
       <div className="max-w-md w-full space-y-6">
-        <div className="text-center space-y-2">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-brand-600 to-accent-600 text-white flex items-center justify-center mx-auto shadow-card">
-            <Sparkles className="w-6 h-6" />
+        <div className="text-center space-y-2.5">
+          <div className="flex justify-center">
+            <BrandLogo size="lg" showText={false} />
           </div>
           <h1 className="text-[28px] sm:text-[32px] font-bold text-ink tracking-tight">
             Create an Account
           </h1>
           <p className="text-sm text-ink-secondary">
-            Join students sharing verified interview experiences
+            Join Interview Experience Hub and share verified debriefs
           </p>
         </div>
 

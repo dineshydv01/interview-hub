@@ -1,6 +1,8 @@
 import Company from "../models/Company.js";
 import Experience from "../models/Experience.js";
 
+const VALID_COMPANY_TYPES = ["product", "service", "startup", "non-tech", "other"];
+
 // POST /api/companies (admin)
 export const createCompany = async (req, res, next) => {
     try {
@@ -16,10 +18,18 @@ export const createCompany = async (req, res, next) => {
             throw new Error("A company with this name already exists");
         }
 
+        const normalizedType = type ? type.trim().toLowerCase() : "product";
+        if (!VALID_COMPANY_TYPES.includes(normalizedType)) {
+            res.status(400);
+            throw new Error(
+                `Invalid company type. Must be one of: ${VALID_COMPANY_TYPES.join(", ")}`
+            );
+        }
+
         const company = await Company.create({
             name: name.trim(),
             logo: logo ? logo.trim() : "",
-            type: type || "product",
+            type: normalizedType,
             description: description ? description.trim() : "",
             website: website ? website.trim() : "",
             location: location ? location.trim() : "",
@@ -40,8 +50,8 @@ export const getCompanies = async (req, res, next) => {
         if (search) {
             query.name = { $regex: search.trim(), $options: "i" };
         }
-        if (type && ["product", "service", "startup"].includes(type)) {
-            query.type = type;
+        if (type && VALID_COMPANY_TYPES.includes(type.toLowerCase())) {
+            query.type = type.toLowerCase();
         }
 
         const companies = await Company.find(query).sort({ name: 1 });
@@ -130,7 +140,16 @@ export const updateCompany = async (req, res, next) => {
 
         if (name) company.name = name.trim();
         if (logo !== undefined) company.logo = logo.trim();
-        if (type && ["product", "service", "startup"].includes(type)) company.type = type;
+        if (type !== undefined) {
+            const normalizedType = type.trim().toLowerCase();
+            if (!VALID_COMPANY_TYPES.includes(normalizedType)) {
+                res.status(400);
+                throw new Error(
+                    `Invalid company type. Must be one of: ${VALID_COMPANY_TYPES.join(", ")}`
+                );
+            }
+            company.type = normalizedType;
+        }
         if (description !== undefined) company.description = description.trim();
         if (website !== undefined) company.website = website.trim();
         if (location !== undefined) company.location = location.trim();
