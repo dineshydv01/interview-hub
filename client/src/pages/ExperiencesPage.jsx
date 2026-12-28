@@ -31,17 +31,59 @@ export const ExperiencesPage = () => {
   // URL-synced filters
   const search = searchParams.get("search") || "";
   const selectedCompany = searchParams.get("company") || "";
+  const role = searchParams.get("role") || "";
   const offerType = searchParams.get("offerType") || "";
+  const interviewType = searchParams.get("interviewType") || "";
   const result = searchParams.get("result") || "";
   const difficulty = searchParams.get("difficulty") || "";
   const sort = searchParams.get("sort") || "newest";
   const page = parseInt(searchParams.get("page") || "1", 10);
 
-  // Controlled search input synced with URL param so Reset clears it reliably
+  // Controlled search & role inputs synced with URL params
   const [searchInput, setSearchInput] = useState(search);
+  const [roleInput, setRoleInput] = useState(role);
+
   useEffect(() => {
     setSearchInput(search);
   }, [search]);
+
+  useEffect(() => {
+    setRoleInput(role);
+  }, [role]);
+
+  // Debounce searchInput -> ?search=
+  useEffect(() => {
+    const trimmed = searchInput.trim();
+    if (trimmed === search) return;
+    const timer = setTimeout(() => {
+      const next = new URLSearchParams(searchParams);
+      if (trimmed) {
+        next.set("search", trimmed);
+      } else {
+        next.delete("search");
+      }
+      next.set("page", "1");
+      setSearchParams(next);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchInput, search, searchParams, setSearchParams]);
+
+  // Debounce roleInput -> ?role=
+  useEffect(() => {
+    const trimmed = roleInput.trim();
+    if (trimmed === role) return;
+    const timer = setTimeout(() => {
+      const next = new URLSearchParams(searchParams);
+      if (trimmed) {
+        next.set("role", trimmed);
+      } else {
+        next.delete("role");
+      }
+      next.set("page", "1");
+      setSearchParams(next);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [roleInput, role, searchParams, setSearchParams]);
 
   useEffect(() => {
     const fetchCompanies = async () => {
@@ -62,7 +104,9 @@ export const ExperiencesPage = () => {
       const queryParams = new URLSearchParams();
       if (search) queryParams.set("search", search);
       if (selectedCompany) queryParams.set("company", selectedCompany);
+      if (role) queryParams.set("role", role);
       if (offerType) queryParams.set("offerType", offerType);
+      if (interviewType) queryParams.set("interviewType", interviewType);
       if (result) queryParams.set("result", result);
       if (difficulty) queryParams.set("difficulty", difficulty);
       if (sort) queryParams.set("sort", sort);
@@ -79,7 +123,7 @@ export const ExperiencesPage = () => {
     } finally {
       setLoading(false);
     }
-  }, [search, selectedCompany, offerType, result, difficulty, sort, page]);
+  }, [search, selectedCompany, role, offerType, interviewType, result, difficulty, sort, page]);
 
   useEffect(() => {
     fetchExperiences();
@@ -103,6 +147,7 @@ export const ExperiencesPage = () => {
 
   const handleResetFilters = () => {
     setSearchInput("");
+    setRoleInput("");
     setSearchParams(new URLSearchParams());
   };
 
@@ -116,7 +161,9 @@ export const ExperiencesPage = () => {
   const activeFilterCount = [
     search,
     selectedCompany,
+    role,
     offerType,
+    interviewType,
     result,
     difficulty,
   ].filter(Boolean).length;
@@ -193,6 +240,70 @@ export const ExperiencesPage = () => {
                   </option>
                 ))}
               </Select>
+            </div>
+
+            {/* Job Role Filter */}
+            <div>
+              <label
+                htmlFor="filter-role"
+                className="block text-xs font-semibold uppercase tracking-wider text-ink-secondary mb-2"
+              >
+                Job Role
+              </label>
+              <div className="relative">
+                <input
+                  id="filter-role"
+                  type="text"
+                  value={roleInput}
+                  onChange={(e) => setRoleInput(e.target.value)}
+                  placeholder="e.g. SDE, Frontend, Analyst"
+                  className="w-full px-3.5 py-2 pr-8 min-h-[40px] bg-surface border border-line rounded-xl text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 transition"
+                />
+                {roleInput && (
+                  <button
+                    type="button"
+                    aria-label="Clear role filter"
+                    onClick={() => {
+                      setRoleInput("");
+                      if (role) updateParam("role", "");
+                    }}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink p-0.5"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Interview Type (On-campus / Off-campus) */}
+            <div>
+              <span className="block text-xs font-semibold uppercase tracking-wider text-ink-secondary mb-2">
+                Interview Type
+              </span>
+              <div className="grid grid-cols-2 gap-2">
+                {[
+                  { id: "on-campus", label: "On-campus" },
+                  { id: "off-campus", label: "Off-campus" },
+                ].map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() =>
+                      updateParam(
+                        "interviewType",
+                        interviewType === item.id ? "" : item.id
+                      )
+                    }
+                    className={`py-2 px-3 text-xs font-medium rounded-xl border transition min-h-[38px] ${
+                      interviewType === item.id
+                        ? "bg-brand-50 border-brand-600 text-brand-700"
+                        : "bg-surface border-line text-ink-secondary hover:bg-slate-50 hover:text-ink"
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
             </div>
 
             {/* Offer Type */}

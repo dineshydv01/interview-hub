@@ -49,6 +49,14 @@ export const Footer = () => {
                   Share Your Story
                 </Link>
               </li>
+              <li>
+                <Link
+                  to="/feedback"
+                  className="text-ink-secondary hover:text-brand-600 transition-colors"
+                >
+                  Student Feedback
+                </Link>
+              </li>
             </ul>
           </div>
 

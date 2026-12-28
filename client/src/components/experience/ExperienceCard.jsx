@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ThumbsUp, Calendar, User, ArrowRight, Layers } from "lucide-react";
-import { ResultBadge, OfferTypeBadge } from "../common/Badge";
+import { ResultBadge, OfferTypeBadge, InterviewTypeBadge } from "../common/Badge";
 import { DifficultyStars } from "../common/DifficultyStars";
 import { CompanyLogo } from "../common/CompanyLogo";
 import { useAuth } from "../../context/AuthContext";
@@ -76,7 +76,10 @@ export const ExperienceCard = ({ experience, onUpvoteChange }) => {
 
           <div className="flex flex-col items-end gap-1.5 flex-shrink-0">
             <ResultBadge result={experience.result} />
-            <OfferTypeBadge type={experience.offerType} />
+            <div className="flex flex-wrap items-center justify-end gap-1.5">
+              <OfferTypeBadge type={experience.offerType} />
+              <InterviewTypeBadge type={experience.interviewType} />
+            </div>
           </div>
         </div>
 

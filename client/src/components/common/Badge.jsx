@@ -49,6 +49,22 @@ export const OfferTypeBadge = ({ type }) => {
   );
 };
 
+export const InterviewTypeBadge = ({ type }) => {
+  if (!type) return null;
+  const isOnCampus = type === "on-campus";
+  return (
+    <span
+      className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium border ${
+        isOnCampus
+          ? "bg-teal-50 text-teal-700 border-teal-200/80"
+          : "bg-slate-100 text-slate-700 border-line"
+      }`}
+    >
+      {isOnCampus ? "On-campus" : "Off-campus"}
+    </span>
+  );
+};
+
 export const StatusBadge = ({ status }) => {
   const styles = {
     approved: "bg-emerald-50 text-emerald-700 border-emerald-200/80",

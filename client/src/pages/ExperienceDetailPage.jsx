@@ -14,7 +14,12 @@ import {
 } from "lucide-react";
 import api from "../api/client";
 import { useAuth } from "../context/AuthContext";
-import { ResultBadge, OfferTypeBadge, StatusBadge } from "../components/common/Badge";
+import {
+  ResultBadge,
+  OfferTypeBadge,
+  InterviewTypeBadge,
+  StatusBadge,
+} from "../components/common/Badge";
 import { DifficultyStars } from "../components/common/DifficultyStars";
 import { CompanyLogo } from "../components/common/CompanyLogo";
 import { RoundItem } from "../components/experience/RoundItem";
@@ -181,6 +186,7 @@ export const ExperienceDetailPage = () => {
           <div className="flex flex-wrap items-center gap-2">
             <ResultBadge result={experience.result} />
             <OfferTypeBadge type={experience.offerType} />
+            <InterviewTypeBadge type={experience.interviewType} />
             {experience.status !== "approved" && (
               <StatusBadge status={experience.status} />
             )}

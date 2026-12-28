@@ -8,6 +8,7 @@ import {
   User,
   LogOut,
   ShieldCheck,
+  MessageSquare,
   Menu,
   X,
   ChevronDown,
@@ -78,6 +79,10 @@ export const Navbar = () => {
             <NavLink to="/companies" className={navLinkClass}>
               <Building2 className="w-4 h-4 mr-1.5" />
               Companies
+            </NavLink>
+            <NavLink to="/feedback" className={navLinkClass}>
+              <MessageSquare className="w-4 h-4 mr-1.5" />
+              Feedback
             </NavLink>
             {isAdmin && (
               <NavLink to="/admin" className={navLinkClass}>
@@ -231,6 +236,18 @@ export const Navbar = () => {
           >
             <Building2 className="w-4 h-4 mr-3" />
             Companies
+          </NavLink>
+          <NavLink
+            to="/feedback"
+            onClick={() => setMenuOpen(false)}
+            className={({ isActive }) =>
+              `flex items-center px-3.5 py-2.5 rounded-xl text-sm font-medium min-h-[44px] ${
+                isActive ? "bg-brand-50 text-brand-600" : "text-ink-secondary hover:bg-slate-50 hover:text-ink"
+              }`
+            }
+          >
+            <MessageSquare className="w-4 h-4 mr-3" />
+            Feedback
           </NavLink>
           <Link
             to="/experiences/new"

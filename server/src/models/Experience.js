@@ -9,6 +9,7 @@ const roundSchema = new mongoose.Schema(
         },
         duration: {
             type: Number, // in minutes
+            min: [1, "Duration must be at least 1 minute"],
             default: 60,
         },
         difficulty: {
@@ -56,6 +57,10 @@ const experienceSchema = new mongoose.Schema(
             type: String,
             enum: ["intern", "fulltime"],
             required: true,
+        },
+        interviewType: {
+            type: String,
+            enum: ["on-campus", "off-campus"],
         },
         result: {
             type: String,

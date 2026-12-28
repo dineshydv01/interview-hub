@@ -17,7 +17,12 @@ import {
 } from "lucide-react";
 import api from "../api/client";
 import { useAuth } from "../context/AuthContext";
-import { StatusBadge, ResultBadge, OfferTypeBadge } from "../components/common/Badge";
+import {
+  StatusBadge,
+  ResultBadge,
+  OfferTypeBadge,
+  InterviewTypeBadge,
+} from "../components/common/Badge";
 import { CompanyLogo } from "../components/common/CompanyLogo";
 import { LoadingSpinner } from "../components/common/LoadingSpinner";
 import { Toast } from "../components/common/Toast";
@@ -304,6 +309,7 @@ export const DashboardPage = () => {
                     <StatusBadge status={exp.status} />
                     <ResultBadge result={exp.result} />
                     <OfferTypeBadge type={exp.offerType} />
+                    <InterviewTypeBadge type={exp.interviewType} />
                   </div>
                 </div>
 

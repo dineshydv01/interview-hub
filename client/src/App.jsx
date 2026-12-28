@@ -16,6 +16,7 @@ import { LoginPage } from "./pages/LoginPage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { AdminDashboardPage } from "./pages/AdminDashboardPage";
+import { FeedbackPage } from "./pages/FeedbackPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 
 export default function App() {
@@ -30,6 +31,7 @@ export default function App() {
             <Route path="experiences/:id" element={<ExperienceDetailPage />} />
             <Route path="companies" element={<CompaniesPage />} />
             <Route path="companies/:slug" element={<CompanyDetailPage />} />
+            <Route path="feedback" element={<FeedbackPage />} />
             <Route path="login" element={<LoginPage />} />
             <Route path="register" element={<RegisterPage />} />
 

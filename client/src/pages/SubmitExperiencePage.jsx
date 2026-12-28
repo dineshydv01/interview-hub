@@ -38,6 +38,7 @@ export const SubmitExperiencePage = () => {
   const [role, setRole] = useState("");
   const [year, setYear] = useState(new Date().getFullYear());
   const [offerType, setOfferType] = useState("fulltime");
+  const [interviewType, setInterviewType] = useState("on-campus");
   const [result, setResult] = useState("selected");
   const [overallDifficulty, setOverallDifficulty] = useState(3);
   const [tips, setTips] = useState("");
@@ -81,6 +82,7 @@ export const SubmitExperiencePage = () => {
         setRole(exp.role);
         setYear(exp.year);
         setOfferType(exp.offerType);
+        setInterviewType(exp.interviewType || "on-campus");
         setResult(exp.result);
         setOverallDifficulty(exp.overallDifficulty);
         setTips(exp.tips || "");
@@ -89,6 +91,7 @@ export const SubmitExperiencePage = () => {
           setRounds(
             exp.rounds.map((r) => ({
               ...r,
+              duration: r.duration ?? "",
               questions: r.questions && r.questions.length > 0 ? r.questions : [""],
             }))
           );
@@ -202,6 +205,10 @@ export const SubmitExperiencePage = () => {
       setToast({ message: "Please specify the job role / title", type: "error" });
       return false;
     }
+    if (!["on-campus", "off-campus"].includes(interviewType)) {
+      setToast({ message: "Please select an interview type (On-campus or Off-campus)", type: "error" });
+      return false;
+    }
     if (!year || year < 2015 || year > 2030) {
       setToast({ message: "Please specify a valid interview year", type: "error" });
       return false;
@@ -211,6 +218,17 @@ export const SubmitExperiencePage = () => {
 
   const validateStep2 = () => {
     for (let i = 0; i < rounds.length; i++) {
+      const dur = rounds[i].duration;
+      if (dur !== "" && dur !== undefined && dur !== null) {
+        const numDur = Number(dur);
+        if (!Number.isInteger(numDur) || numDur <= 0 || numDur > 600) {
+          setToast({
+            message: `Please enter a valid positive duration (1–600 minutes) for Round ${i + 1}`,
+            type: "error",
+          });
+          return false;
+        }
+      }
       const hasDesc = rounds[i].description?.trim();
       const hasQuestions = rounds[i].questions?.some((q) => q.trim());
       if (!hasDesc && !hasQuestions) {
@@ -232,6 +250,10 @@ export const SubmitExperiencePage = () => {
     try {
       const cleanedRounds = rounds.map((r) => ({
         ...r,
+        duration:
+          r.duration === "" || r.duration === undefined || r.duration === null
+            ? undefined
+            : Number(r.duration),
         questions: r.questions.filter((q) => q.trim().length > 0),
       }));
 
@@ -245,6 +267,7 @@ export const SubmitExperiencePage = () => {
         role: role.trim(),
         year: Number(year),
         offerType,
+        interviewType,
         result,
         overallDifficulty: Number(overallDifficulty),
         tips: tips.trim(),
@@ -515,6 +538,28 @@ export const SubmitExperiencePage = () => {
               </FormField>
             </div>
 
+            <FormField label="Interview Type" required>
+              <div className="grid grid-cols-2 gap-2.5">
+                {[
+                  { id: "on-campus", label: "On-campus" },
+                  { id: "off-campus", label: "Off-campus" },
+                ].map((it) => (
+                  <button
+                    key={it.id}
+                    type="button"
+                    onClick={() => setInterviewType(it.id)}
+                    className={`py-2.5 px-3 text-[13px] font-medium rounded-xl border transition min-h-[42px] ${
+                      interviewType === it.id
+                        ? "bg-brand-50 border-brand-600 text-brand-700"
+                        : "bg-surface border-line text-ink-secondary hover:bg-slate-50 hover:text-ink"
+                    }`}
+                  >
+                    {it.label}
+                  </button>
+                ))}
+              </div>
+            </FormField>
+
             <FormField label="Interview Outcome" required>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 {[
@@ -639,12 +684,23 @@ export const SubmitExperiencePage = () => {
                     <Input
                       id={`round-dur-${rIndex}`}
                       type="number"
-                      value={round.duration || 45}
-                      onChange={(e) =>
-                        handleRoundChange(rIndex, "duration", Number(e.target.value))
-                      }
-                      min="15"
-                      max="180"
+                      value={round.duration ?? ""}
+                      placeholder="Enter duration in minutes"
+                      onKeyDown={(e) => {
+                        if (["e", "E", "+", "-", "."].includes(e.key)) {
+                          e.preventDefault();
+                        }
+                      }}
+                      onChange={(e) => {
+                        const raw = e.target.value.replace(/[^0-9]/g, "");
+                        handleRoundChange(
+                          rIndex,
+                          "duration",
+                          raw === "" ? "" : Number(raw)
+                        );
+                      }}
+                      min="1"
+                      max="600"
                     />
                   </FormField>
 

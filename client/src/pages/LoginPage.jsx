@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
-import { Mail, Lock, ArrowRight, AlertCircle } from "lucide-react";
+import { Mail, Lock, Eye, EyeOff, ArrowRight, AlertCircle } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { FormField, Input } from "../components/common/FormControls";
 import { Button } from "../components/common/Button";
@@ -9,6 +9,7 @@ import { BrandLogo } from "../components/common/BrandLogo";
 export const LoginPage = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -84,12 +85,27 @@ export const LoginPage = () => {
             <FormField label="Password" htmlFor="login-password" required>
               <Input
                 id="login-password"
-                type="password"
+                type={showPassword ? "text" : "password"}
                 icon={Lock}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
                 autoComplete="current-password"
+                rightElement={
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    aria-pressed={showPassword}
+                    className="p-1.5 rounded-lg text-ink-muted hover:text-ink hover:bg-slate-100 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="w-4 h-4" />
+                    ) : (
+                      <Eye className="w-4 h-4" />
+                    )}
+                  </button>
+                }
               />
             </FormField>
 

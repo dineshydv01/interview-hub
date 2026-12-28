@@ -22,15 +22,24 @@ export const FormField = ({ label, htmlFor, hint, error, required, children, cla
   );
 };
 
-export const Input = ({ icon: Icon, className = "", ...props }) => {
-  if (Icon) {
+export const Input = ({ icon: Icon, rightElement, className = "", ...props }) => {
+  if (Icon || rightElement) {
     return (
       <div className="relative">
-        <Icon className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+        {Icon && (
+          <Icon className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+        )}
         <input
-          className={`${fieldBaseClass} pl-10 pr-3.5 py-2.5 min-h-[42px] ${className}`}
+          className={`${fieldBaseClass} ${Icon ? "pl-10" : "pl-3.5"} ${
+            rightElement ? "pr-11" : "pr-3.5"
+          } py-2.5 min-h-[42px] ${className}`}
           {...props}
         />
+        {rightElement && (
+          <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center">
+            {rightElement}
+          </div>
+        )}
       </div>
     );
   }

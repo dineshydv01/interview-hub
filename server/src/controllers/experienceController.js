@@ -6,6 +6,7 @@ const ALLOWED = [
     "role",
     "year",
     "offerType",
+    "interviewType",
     "result",
     "overallDifficulty",
     "rounds",
@@ -122,11 +123,13 @@ export const createExperience = async (req, res, next) => {
             !data.role ||
             !data.year ||
             !data.offerType ||
+            !data.interviewType ||
+            !["on-campus", "off-campus"].includes(data.interviewType) ||
             !data.result ||
             !data.overallDifficulty
         ) {
             res.status(400);
-            throw new Error("Missing required fields for interview experience");
+            throw new Error("Missing or invalid required fields for interview experience");
         }
 
         if (!Array.isArray(data.rounds) || data.rounds.length === 0) {
@@ -160,6 +163,7 @@ export const getExperiences = async (req, res, next) => {
             company,
             role,
             offerType,
+            interviewType,
             result,
             difficulty,
             year,
@@ -187,12 +191,17 @@ export const getExperiences = async (req, res, next) => {
             }
         }
 
-        if (role) {
-            query.role = { $regex: role.trim(), $options: "i" };
+        if (role && role.trim()) {
+            const normalizedRole = role.trim().replace(/\s+/g, " ");
+            query.role = { $regex: escapeRegex(normalizedRole), $options: "i" };
         }
 
         if (offerType && ["intern", "fulltime"].includes(offerType)) {
             query.offerType = offerType;
+        }
+
+        if (interviewType && ["on-campus", "off-campus"].includes(interviewType)) {
+            query.interviewType = interviewType;
         }
 
         if (result && ["selected", "rejected", "waiting"].includes(result)) {
@@ -208,8 +217,9 @@ export const getExperiences = async (req, res, next) => {
         }
 
         if (search && search.trim()) {
-            const regex = new RegExp(search.trim(), "i");
-            // Also search company name if matching
+            const normalizedSearch = search.trim().replace(/\s+/g, " ");
+            const regex = new RegExp(escapeRegex(normalizedSearch), "i");
+            // Match company names (both existing and manually added Company records)
             const matchingCompanies = await Company.find({ name: regex }).select("_id");
             const companyIds = matchingCompanies.map((c) => c._id);
 
@@ -218,7 +228,7 @@ export const getExperiences = async (req, res, next) => {
                 { tips: regex },
                 { "rounds.questions": regex },
                 { "rounds.description": regex },
-                { company: { $in: companyIds } },
+                ...(companyIds.length > 0 ? [{ company: { $in: companyIds } }] : []),
             ];
         }
 

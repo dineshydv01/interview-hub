@@ -10,6 +10,10 @@ import {
   Plus,
   Trash2,
   Edit,
+  MessageSquare,
+  Star,
+  Bug,
+  Lightbulb,
 } from "lucide-react";
 import api from "../api/client";
 import { StatusBadge, ResultBadge, CompanyTypeBadge } from "../components/common/Badge";
@@ -55,6 +59,15 @@ export const AdminDashboardPage = () => {
   const [users, setUsers] = useState([]);
   const [loadingUsers, setLoadingUsers] = useState(false);
   const [usersError, setUsersError] = useState("");
+
+  // Feedback Tab
+  const [feedbacks, setFeedbacks] = useState([]);
+  const [feedbackAnalytics, setFeedbackAnalytics] = useState(null);
+  const [loadingFeedback, setLoadingFeedback] = useState(false);
+  const [feedbackError, setFeedbackError] = useState("");
+  const [fbCategoryFilter, setFbCategoryFilter] = useState("");
+  const [fbRatingFilter, setFbRatingFilter] = useState("");
+  const [fbStatusFilter, setFbStatusFilter] = useState("");
 
   const [toast, setToast] = useState({ message: "", type: "success" });
 
@@ -109,6 +122,24 @@ export const AdminDashboardPage = () => {
     }
   }, []);
 
+  const fetchFeedback = useCallback(async () => {
+    setLoadingFeedback(true);
+    setFeedbackError("");
+    try {
+      const params = new URLSearchParams();
+      if (fbCategoryFilter) params.set("category", fbCategoryFilter);
+      if (fbRatingFilter) params.set("rating", fbRatingFilter);
+      if (fbStatusFilter) params.set("status", fbStatusFilter);
+      const res = await api.get(`/admin/feedback?${params.toString()}`);
+      setFeedbacks(res.data.feedbacks || []);
+      setFeedbackAnalytics(res.data.analytics || null);
+    } catch (err) {
+      setFeedbackError(err.response?.data?.message || "Failed to load student feedback.");
+    } finally {
+      setLoadingFeedback(false);
+    }
+  }, [fbCategoryFilter, fbRatingFilter, fbStatusFilter]);
+
   useEffect(() => {
     fetchStats();
   }, [fetchStats]);
@@ -117,7 +148,35 @@ export const AdminDashboardPage = () => {
     if (activeTab === "reviews") fetchReviews();
     if (activeTab === "companies") fetchCompanies();
     if (activeTab === "users") fetchUsers();
-  }, [activeTab, fetchReviews, fetchCompanies, fetchUsers]);
+    if (activeTab === "feedback") fetchFeedback();
+  }, [activeTab, fetchReviews, fetchCompanies, fetchUsers, fetchFeedback]);
+
+  const handleUpdateFeedbackStatus = async (feedbackId, status) => {
+    try {
+      await api.put(`/admin/feedback/${feedbackId}/status`, { status });
+      setToast({ message: `Feedback marked as ${status}`, type: "success" });
+      fetchFeedback();
+    } catch (err) {
+      setToast({
+        message: err.response?.data?.message || "Failed to update feedback status",
+        type: "error",
+      });
+    }
+  };
+
+  const handleDeleteFeedback = async (feedbackId) => {
+    if (!window.confirm("Are you sure you want to delete this feedback?")) return;
+    try {
+      await api.delete(`/admin/feedback/${feedbackId}`);
+      setToast({ message: "Feedback deleted successfully", type: "success" });
+      fetchFeedback();
+    } catch (err) {
+      setToast({
+        message: err.response?.data?.message || "Failed to delete feedback",
+        type: "error",
+      });
+    }
+  };
 
   const handleApprove = async (expId) => {
     try {
@@ -331,6 +390,26 @@ export const AdminDashboardPage = () => {
         >
           <Users className="w-4 h-4" />
           <span>User Management</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "feedback"}
+          onClick={() => setActiveTab("feedback")}
+          className={`flex items-center space-x-2 py-3 px-4 border-b-2 font-medium text-sm whitespace-nowrap transition ${
+            activeTab === "feedback"
+              ? "border-brand-600 text-brand-600"
+              : "border-transparent text-ink-secondary hover:text-ink"
+          }`}
+        >
+          <MessageSquare className="w-4 h-4" />
+          <span>Student Feedback</span>
+          {feedbackAnalytics?.pendingCount > 0 && (
+            <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-semibold tabular-nums">
+              {feedbackAnalytics.pendingCount}
+            </span>
+          )}
         </button>
       </div>
 
@@ -619,6 +698,231 @@ export const AdminDashboardPage = () => {
                 </tbody>
               </table>
             </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB 4: STUDENT FEEDBACK */}
+      {activeTab === "feedback" && (
+        <div className="space-y-6">
+          {/* Feedback Analytics Summary */}
+          {feedbackAnalytics && (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
+              <div className="bg-surface rounded-2xl border border-line p-4 shadow-card">
+                <span className="text-[11px] font-semibold text-ink-muted uppercase tracking-wider block">
+                  Total Feedback
+                </span>
+                <p className="text-2xl font-bold text-ink mt-1 tabular-nums">
+                  {feedbackAnalytics.totalFeedback}
+                </p>
+              </div>
+              <div className="bg-surface rounded-2xl border border-line p-4 shadow-card">
+                <span className="text-[11px] font-semibold text-ink-muted uppercase tracking-wider block">
+                  Avg Rating
+                </span>
+                <p className="text-2xl font-bold text-amber-600 mt-1 flex items-center gap-1 tabular-nums">
+                  <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
+                  {feedbackAnalytics.averageRating || "—"}
+                </p>
+              </div>
+              <div className="bg-surface rounded-2xl border border-line p-4 shadow-card">
+                <span className="text-[11px] font-semibold text-rose-700 uppercase tracking-wider flex items-center gap-1">
+                  <Bug className="w-3 h-3" /> Bug Reports
+                </span>
+                <p className="text-2xl font-bold text-semantic-error mt-1 tabular-nums">
+                  {feedbackAnalytics.bugReportsCount}
+                </p>
+              </div>
+              <div className="bg-surface rounded-2xl border border-line p-4 shadow-card">
+                <span className="text-[11px] font-semibold text-brand-700 uppercase tracking-wider flex items-center gap-1">
+                  <Lightbulb className="w-3 h-3" /> Features
+                </span>
+                <p className="text-2xl font-bold text-brand-600 mt-1 tabular-nums">
+                  {feedbackAnalytics.featureRequestsCount}
+                </p>
+              </div>
+              <div className="bg-surface rounded-2xl border border-line p-4 shadow-card">
+                <span className="text-[11px] font-semibold text-amber-700 uppercase tracking-wider block">
+                  Pending
+                </span>
+                <p className="text-2xl font-bold text-semantic-warning mt-1 tabular-nums">
+                  {feedbackAnalytics.pendingCount}
+                </p>
+              </div>
+              <div className="bg-surface rounded-2xl border border-line p-4 shadow-card">
+                <span className="text-[11px] font-semibold text-emerald-700 uppercase tracking-wider block">
+                  Resolved
+                </span>
+                <p className="text-2xl font-bold text-semantic-success mt-1 tabular-nums">
+                  {feedbackAnalytics.resolvedCount}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Feedback Filters */}
+          <div className="bg-surface rounded-2xl border border-line p-4 shadow-card grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <FormField label="Category" htmlFor="fb-filter-cat">
+              <Select
+                id="fb-filter-cat"
+                value={fbCategoryFilter}
+                onChange={(e) => setFbCategoryFilter(e.target.value)}
+              >
+                <option value="">All Categories</option>
+                <option value="General Feedback">General Feedback</option>
+                <option value="Bug Report">Bug Report</option>
+                <option value="Feature Request">Feature Request</option>
+                <option value="UI/Design Improvement">UI/Design Improvement</option>
+                <option value="Performance Issue">Performance Issue</option>
+                <option value="Other">Other</option>
+              </Select>
+            </FormField>
+
+            <FormField label="Rating" htmlFor="fb-filter-rating">
+              <Select
+                id="fb-filter-rating"
+                value={fbRatingFilter}
+                onChange={(e) => setFbRatingFilter(e.target.value)}
+              >
+                <option value="">All Ratings</option>
+                <option value="5">5 Stars</option>
+                <option value="4">4 Stars</option>
+                <option value="3">3 Stars</option>
+                <option value="2">2 Stars</option>
+                <option value="1">1 Star</option>
+              </Select>
+            </FormField>
+
+            <FormField label="Status" htmlFor="fb-filter-status">
+              <Select
+                id="fb-filter-status"
+                value={fbStatusFilter}
+                onChange={(e) => setFbStatusFilter(e.target.value)}
+              >
+                <option value="">All Statuses</option>
+                <option value="pending">Pending</option>
+                <option value="reviewed">Reviewed</option>
+                <option value="resolved">Resolved</option>
+              </Select>
+            </FormField>
+          </div>
+
+          {/* Feedback List */}
+          {feedbackError ? (
+            <ErrorState message={feedbackError} onRetry={fetchFeedback} />
+          ) : loadingFeedback ? (
+            <LoadingSpinner text="Loading student feedback..." />
+          ) : feedbacks.length > 0 ? (
+            <div className="space-y-4">
+              {feedbacks.map((fb) => (
+                <article
+                  key={fb._id}
+                  className="bg-surface rounded-2xl border border-line p-5 sm:p-6 shadow-card space-y-4"
+                >
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <span className="px-2.5 py-1 rounded-lg bg-brand-50 text-brand-700 border border-brand-200/80 text-xs font-semibold">
+                        {fb.category}
+                      </span>
+                      <div className="flex items-center space-x-0.5" aria-label={`Rated ${fb.rating} of 5`}>
+                        {Array.from({ length: 5 }).map((_, i) => (
+                          <Star
+                            key={i}
+                            className={`w-4 h-4 ${
+                              i < fb.rating
+                                ? "fill-amber-400 text-amber-400"
+                                : "text-slate-300 fill-slate-100"
+                            }`}
+                          />
+                        ))}
+                      </div>
+                      <span className="text-xs text-ink-secondary">
+                        by <span className="font-semibold text-ink">{fb.user?.name || "Student"}</span>
+                        {fb.user?.branch ? ` (${fb.user.branch})` : ""}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-2.5">
+                      <span className="text-xs text-ink-muted">
+                        {new Date(fb.createdAt).toLocaleDateString()}
+                      </span>
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-xs font-medium border capitalize ${
+                          fb.status === "resolved"
+                            ? "bg-emerald-50 text-emerald-700 border-emerald-200/80"
+                            : fb.status === "reviewed"
+                            ? "bg-blue-50 text-blue-700 border-blue-200/80"
+                            : "bg-amber-50 text-amber-700 border-amber-200/80"
+                        }`}
+                      >
+                        {fb.status}
+                      </span>
+                    </div>
+                  </div>
+
+                  <p className="text-sm text-ink leading-relaxed whitespace-pre-line">
+                    {fb.message}
+                  </p>
+
+                  {fb.suggestion && (
+                    <div className="p-3.5 bg-slate-50 rounded-xl border border-line text-xs text-ink-secondary">
+                      <span className="font-semibold text-ink block mb-1">
+                        Suggested Feature:
+                      </span>
+                      {fb.suggestion}
+                    </div>
+                  )}
+
+                  <div className="pt-2 flex flex-wrap items-center justify-end gap-2">
+                    {fb.status !== "reviewed" && (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => handleUpdateFeedbackStatus(fb._id, "reviewed")}
+                      >
+                        Mark Reviewed
+                      </Button>
+                    )}
+                    {fb.status !== "resolved" && (
+                      <Button
+                        type="button"
+                        variant="success-soft"
+                        size="sm"
+                        onClick={() => handleUpdateFeedbackStatus(fb._id, "resolved")}
+                      >
+                        Mark Resolved
+                      </Button>
+                    )}
+                    {fb.status !== "pending" && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleUpdateFeedbackStatus(fb._id, "pending")}
+                      >
+                        Reset Pending
+                      </Button>
+                    )}
+                    <Button
+                      type="button"
+                      variant="danger-soft"
+                      size="sm"
+                      onClick={() => handleDeleteFeedback(fb._id)}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Delete</span>
+                    </Button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <EmptyState
+              icon={MessageSquare}
+              title="No feedback matches your filters"
+              description="Adjust the category, rating, or status filter to view student feedback."
+            />
           )}
         </div>
       )}

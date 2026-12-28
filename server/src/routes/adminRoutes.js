@@ -6,6 +6,11 @@ import {
     getAdminUsers,
     updateUserRole,
 } from "../controllers/adminController.js";
+import {
+    getAdminFeedback,
+    updateFeedbackStatus,
+    deleteFeedback,
+} from "../controllers/feedbackController.js";
 import { protect, authorize } from "../middleware/auth.js";
 
 const router = express.Router();
@@ -18,5 +23,8 @@ router.get("/experiences", getAdminExperiences);
 router.put("/experiences/:id/status", updateExperienceStatus);
 router.get("/users", getAdminUsers);
 router.put("/users/:id/role", updateUserRole);
+router.get("/feedback", getAdminFeedback);
+router.put("/feedback/:id/status", updateFeedbackStatus);
+router.delete("/feedback/:id", deleteFeedback);
 
 export default router;
