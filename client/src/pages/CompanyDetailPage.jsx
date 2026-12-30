@@ -155,7 +155,7 @@ export const CompanyDetailPage = () => {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-6 pt-6 border-t border-slate-100">
           <div className="bg-slate-50 p-4 rounded-xl border border-line">
             <span className="text-xs font-semibold text-ink-muted uppercase tracking-wider block mb-1.5">
-              Interview Debriefs
+              Shared Experiences
             </span>
             <div className="flex items-center text-xl font-bold text-ink tabular-nums">
               <Layers className="w-5 h-5 mr-2 text-brand-600" />

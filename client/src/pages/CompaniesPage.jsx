@@ -45,7 +45,7 @@ export const CompaniesPage = () => {
             Companies Directory
           </h1>
           <p className="text-ink-secondary text-sm mt-1">
-            Browse top product companies, IT services, and startups
+            Explore companies by category, location, and interview experiences
           </p>
         </div>
 

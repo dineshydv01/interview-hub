@@ -315,7 +315,7 @@ export const ExperienceDetailPage = () => {
             Interview Rounds Breakdown
           </h2>
           <p className="text-sm text-ink-secondary mt-0.5">
-            Chronological summary of stages and questions encountered
+            Step-by-step overview of each interview round and the questions asked
           </p>
         </div>
 

@@ -60,7 +60,7 @@ export const RegisterPage = () => {
             Create an Account
           </h1>
           <p className="text-sm text-ink-secondary">
-            Join Interview Experience Hub and share verified debriefs
+            Create an account to share your interview experiences
           </p>
         </div>
 

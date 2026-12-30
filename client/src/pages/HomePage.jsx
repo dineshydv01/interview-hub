@@ -69,7 +69,7 @@ export const HomePage = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
           <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-brand-50 border border-brand-200/80 text-brand-700 text-xs font-semibold tracking-wide mb-6 animate-fadeIn">
             <Sparkles className="w-3.5 h-3.5 text-accent-600" />
-            <span>Community-Driven Tech Interview Platform</span>
+            <span>Student Interview Community</span>
           </div>
 
           <h1 className="text-[34px] sm:text-[46px] lg:text-[54px] font-extrabold tracking-tight text-ink max-w-4xl mx-auto leading-[1.12]">
@@ -80,8 +80,8 @@ export const HomePage = () => {
           </h1>
 
           <p className="mt-5 text-[15px] sm:text-base text-ink-secondary max-w-2xl mx-auto leading-relaxed">
-            Explore verified round-by-round breakdowns, real technical questions, and
-            honest preparation advice shared by students and engineers.
+            Read round-by-round interview breakdowns, actual questions asked, and
+            practical prep tips from peers.
           </p>
 
           {/* Search Bar */}
@@ -260,7 +260,7 @@ export const HomePage = () => {
                   Recent Interview Experiences
                 </h2>
                 <p className="text-sm text-ink-secondary mt-1">
-                  Latest verified placement and internship debriefs from peers
+                  Recent placement and internship experiences shared by students
                 </p>
               </div>
               <Link
@@ -310,8 +310,8 @@ export const HomePage = () => {
               Recently Interviewed? Help Fellow Students Succeed.
             </h2>
             <p className="text-indigo-100 text-[15px] leading-relaxed">
-              Share your round-by-round breakdown, questions asked, and preparation tips.
-              Every verified experience helps candidates walk into their interviews with clarity.
+              Share your interview rounds, questions asked, and what helped you prepare.
+              Your experience helps other students know what to expect.
             </p>
             <div className="pt-2">
               <Button
@@ -320,7 +320,7 @@ export const HomePage = () => {
                 size="lg"
                 className="text-brand-700 font-semibold border-0 shadow-md"
               >
-                <span>Submit Your Experience</span>
+                <span>Share Your Experience</span>
                 <ArrowRight className="w-4 h-4" />
               </Button>
             </div>

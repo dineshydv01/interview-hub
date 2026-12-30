@@ -284,10 +284,10 @@ export const AdminDashboardPage = () => {
           </div>
           <div className="min-w-0 flex-1">
             <h1 className="text-[24px] sm:text-[32px] font-bold text-ink tracking-tight leading-tight break-words">
-              Admin Moderation Portal
+              Admin Dashboard
             </h1>
             <p className="text-ink-secondary text-sm mt-0.5 break-words">
-              Review student submissions, manage company profiles, and oversee user roles
+              Review submissions, manage companies, and handle student feedback
             </p>
           </div>
         </div>
@@ -531,7 +531,7 @@ export const AdminDashboardPage = () => {
           ) : (
             <EmptyState
               icon={CheckCircle2}
-              title={`No submissions in "${reviewStatus}" state`}
+              title={`No ${reviewStatus} submissions`}
               description="The moderation queue is clear for this filter."
             />
           )}

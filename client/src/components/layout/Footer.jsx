@@ -14,8 +14,8 @@ export const Footer = () => {
               <BrandLogo size="sm" />
             </Link>
             <p className="text-ink-secondary text-sm max-w-sm leading-relaxed">
-              Helping students and software engineers prepare smarter with verified,
-              round-by-round interview debriefs, questions, and practical insights.
+              A student community for sharing real interview rounds, questions asked, and
+              preparation advice.
             </p>
           </div>
 

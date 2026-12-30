@@ -100,7 +100,7 @@ export const ExperienceCard = ({ experience, onUpvoteChange }) => {
         {/* Preparation Tips Snippet */}
         {experience.tips ? (
           <p className="text-sm text-ink-secondary line-clamp-2 mb-5 leading-relaxed">
-            “{experience.tips}”
+            {experience.tips}
           </p>
         ) : (
           <p className="text-sm text-ink-muted line-clamp-2 mb-5 leading-relaxed">
