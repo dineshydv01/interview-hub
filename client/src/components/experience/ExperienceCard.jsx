@@ -49,17 +49,17 @@ export const ExperienceCard = ({ experience, onUpvoteChange }) => {
   const roundsCount = experience.rounds?.length || 0;
 
   return (
-    <article className="bg-surface rounded-2xl border border-line shadow-card hover:border-brand-300 hover:shadow-card-hover transition-all duration-200 p-6 flex flex-col justify-between group">
-      <div>
+    <article className="bg-surface rounded-2xl border border-line shadow-card hover:border-brand-300 hover:shadow-card-hover transition-all duration-200 p-4 sm:p-6 flex flex-col justify-between group min-w-0">
+      <div className="min-w-0">
         {/* Card Header: Company Logo, Title & Badges */}
-        <div className="flex items-start justify-between gap-3 mb-4">
-          <div className="flex items-start space-x-3 min-w-0">
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-4">
+          <div className="flex items-start space-x-3 min-w-0 flex-1">
             <CompanyLogo
               src={experience.company?.logo}
               name={experience.company?.name || "Company"}
               size="md"
             />
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <Link
                 to={`/companies/${experience.company?.slug || ""}`}
                 className="text-[13px] font-medium text-ink-secondary hover:text-brand-600 transition-colors block truncate"
@@ -67,16 +67,16 @@ export const ExperienceCard = ({ experience, onUpvoteChange }) => {
                 {experience.company?.name || "Company"}
               </Link>
               <Link to={`/experiences/${experience._id}`} className="block">
-                <h3 className="text-[18px] font-semibold text-ink group-hover:text-brand-600 transition-colors leading-snug line-clamp-2 mt-0.5">
+                <h3 className="text-[17px] sm:text-[18px] font-semibold text-ink group-hover:text-brand-600 transition-colors leading-snug line-clamp-2 break-words mt-0.5">
                   {experience.role}
                 </h3>
               </Link>
             </div>
           </div>
 
-          <div className="flex flex-col items-end gap-1.5 flex-shrink-0">
+          <div className="flex flex-wrap sm:flex-col items-center sm:items-end gap-1.5 flex-shrink-0">
             <ResultBadge result={experience.result} />
-            <div className="flex flex-wrap items-center justify-end gap-1.5">
+            <div className="flex flex-wrap items-center sm:justify-end gap-1.5">
               <OfferTypeBadge type={experience.offerType} />
               <InterviewTypeBadge type={experience.interviewType} />
             </div>
@@ -84,7 +84,7 @@ export const ExperienceCard = ({ experience, onUpvoteChange }) => {
         </div>
 
         {/* Difficulty & Rounds Strip */}
-        <div className="flex items-center justify-between py-2.5 px-3.5 bg-slate-50 border border-slate-100 rounded-xl mb-4 text-[13px] text-ink-secondary">
+        <div className="flex flex-wrap items-center justify-between gap-2 py-2.5 px-3 sm:px-3.5 bg-slate-50 border border-slate-100 rounded-xl mb-4 text-[13px] text-ink-secondary">
           <div className="flex items-center space-x-1.5">
             <span className="font-medium">Difficulty</span>
             <DifficultyStars difficulty={experience.overallDifficulty} size="sm" />
@@ -110,7 +110,7 @@ export const ExperienceCard = ({ experience, onUpvoteChange }) => {
       </div>
 
       {/* Footer: Author, Year, Upvote & Link */}
-      <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-2 text-[13px] text-ink-secondary">
+      <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[13px] text-ink-secondary">
         <div className="flex items-center space-x-2 min-w-0">
           {experience.isAnonymous || !experience.author ? (
             <div className="flex items-center space-x-1.5 text-ink-muted font-medium truncate">

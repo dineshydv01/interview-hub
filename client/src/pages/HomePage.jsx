@@ -96,7 +96,7 @@ export const HomePage = () => {
               onChange={(e) => setSearch(e.target.value)}
               aria-label="Search interview experiences"
               placeholder="Search company, role (SDE-1), or topic..."
-              className="w-full px-3 sm:px-4 py-2.5 text-ink placeholder:text-ink-muted focus:outline-none text-sm sm:text-[15px] bg-transparent"
+              className="min-w-0 flex-1 px-2.5 sm:px-4 py-2.5 text-ink placeholder:text-ink-muted focus:outline-none text-sm sm:text-[15px] bg-transparent"
             />
             <Button type="submit" variant="primary" size="md" className="flex-shrink-0">
               <span>Explore</span>
@@ -125,48 +125,60 @@ export const HomePage = () => {
 
       {/* Platform Statistics Cards */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-10 relative z-20">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-surface rounded-2xl border border-line p-5 shadow-card flex items-center space-x-3.5">
-            <div className="w-11 h-11 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center flex-shrink-0">
-              <Building2 className="w-5 h-5" />
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div className="bg-surface rounded-2xl border border-line p-3.5 sm:p-5 shadow-card flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3.5 min-w-0">
+            <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center flex-shrink-0">
+              <Building2 className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
-            <div>
-              <p className="text-2xl font-bold text-ink tabular-nums">
+            <div className="min-w-0 w-full">
+              <p className="text-lg sm:text-2xl font-bold text-ink tabular-nums leading-tight break-words">
                 {loading ? "—" : companies.length}
               </p>
-              <p className="text-[13px] text-ink-secondary">Companies Listed</p>
+              <p className="text-xs sm:text-[13px] text-ink-secondary leading-snug break-words mt-0.5">
+                Companies Listed
+              </p>
             </div>
           </div>
 
-          <div className="bg-surface rounded-2xl border border-line p-5 shadow-card flex items-center space-x-3.5">
-            <div className="w-11 h-11 rounded-xl bg-emerald-50 text-semantic-success flex items-center justify-center flex-shrink-0">
-              <Layers className="w-5 h-5" />
+          <div className="bg-surface rounded-2xl border border-line p-3.5 sm:p-5 shadow-card flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3.5 min-w-0">
+            <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-emerald-50 text-semantic-success flex items-center justify-center flex-shrink-0">
+              <Layers className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
-            <div>
-              <p className="text-2xl font-bold text-ink tabular-nums">
+            <div className="min-w-0 w-full">
+              <p className="text-lg sm:text-2xl font-bold text-ink tabular-nums leading-tight break-words">
                 {loading ? "—" : totalExperiences}
               </p>
-              <p className="text-[13px] text-ink-secondary">Verified Reviews</p>
+              <p className="text-xs sm:text-[13px] text-ink-secondary leading-snug break-words mt-0.5">
+                Verified Reviews
+              </p>
             </div>
           </div>
 
-          <div className="bg-surface rounded-2xl border border-line p-5 shadow-card flex items-center space-x-3.5">
-            <div className="w-11 h-11 rounded-xl bg-accent-50 text-accent-600 flex items-center justify-center flex-shrink-0">
-              <Award className="w-5 h-5" />
+          <div className="bg-surface rounded-2xl border border-line p-3.5 sm:p-5 shadow-card flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3.5 min-w-0">
+            <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-accent-50 text-accent-600 flex items-center justify-center flex-shrink-0">
+              <Award className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
-            <div>
-              <p className="text-2xl font-bold text-ink">Moderated</p>
-              <p className="text-[13px] text-ink-secondary">Quality Checked</p>
+            <div className="min-w-0 w-full">
+              <p className="text-lg sm:text-2xl font-bold text-ink leading-tight break-words">
+                Moderated
+              </p>
+              <p className="text-xs sm:text-[13px] text-ink-secondary leading-snug break-words mt-0.5">
+                Quality Checked
+              </p>
             </div>
           </div>
 
-          <div className="bg-surface rounded-2xl border border-line p-5 shadow-card flex items-center space-x-3.5">
-            <div className="w-11 h-11 rounded-xl bg-blue-50 text-semantic-info flex items-center justify-center flex-shrink-0">
-              <Users className="w-5 h-5" />
+          <div className="bg-surface rounded-2xl border border-line p-3.5 sm:p-5 shadow-card flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3.5 min-w-0">
+            <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-blue-50 text-semantic-info flex items-center justify-center flex-shrink-0">
+              <Users className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
-            <div>
-              <p className="text-2xl font-bold text-ink">Open</p>
-              <p className="text-[13px] text-ink-secondary">Student Community</p>
+            <div className="min-w-0 w-full">
+              <p className="text-lg sm:text-2xl font-bold text-ink leading-tight break-words">
+                Open
+              </p>
+              <p className="text-xs sm:text-[13px] text-ink-secondary leading-snug break-words mt-0.5">
+                Student Community
+              </p>
             </div>
           </div>
         </div>
@@ -288,7 +300,7 @@ export const HomePage = () => {
 
       {/* Primary CTA Banner (Deep Indigo -> Violet Gradient per design guidelines) */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="bg-gradient-to-r from-brand-700 via-brand-600 to-accent-600 rounded-3xl p-8 sm:p-12 text-white shadow-elevated">
+        <div className="bg-gradient-to-r from-brand-700 via-brand-600 to-accent-600 rounded-3xl p-6 sm:p-12 text-white shadow-elevated">
           <div className="max-w-2xl space-y-4">
             <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-white/15 text-white/95 text-xs font-medium backdrop-blur-sm">
               <ShieldCheck className="w-4 h-4 text-emerald-300" />

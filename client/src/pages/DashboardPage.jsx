@@ -199,7 +199,7 @@ export const DashboardPage = () => {
         </div>
 
         {/* Submission Status Overview */}
-        <div className="grid grid-cols-3 gap-3 sm:gap-4 pt-5 border-t border-slate-100">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 pt-5 border-t border-slate-100">
           <div className="bg-slate-50 rounded-xl p-3.5 sm:p-4 border border-line">
             <span className="text-xs font-medium text-ink-secondary flex items-center gap-1.5">
               <CheckCircle2 className="w-3.5 h-3.5 text-semantic-success" />
@@ -287,8 +287,8 @@ export const DashboardPage = () => {
                       name={exp.company?.name || "Company"}
                       size="sm"
                     />
-                    <div className="min-w-0">
-                      <h3 className="text-[17px] font-semibold text-ink truncate">
+                    <div className="min-w-0 flex-1">
+                      <h3 className="text-[17px] font-semibold text-ink break-words">
                         {exp.role}{" "}
                         <span className="font-normal text-ink-secondary">
                           at {exp.company?.name}
@@ -317,7 +317,7 @@ export const DashboardPage = () => {
                 {exp.status === "rejected" && exp.rejectionReason && (
                   <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-[13px] text-rose-800 flex items-start space-x-2.5">
                     <AlertCircle className="w-4 h-4 text-semantic-error flex-shrink-0 mt-0.5" />
-                    <div>
+                    <div className="min-w-0 flex-1 break-words">
                       <p className="font-semibold">Moderator Feedback:</p>
                       <p className="mt-0.5 text-rose-700">{exp.rejectionReason}</p>
                       <p className="mt-1 text-xs text-rose-600">

@@ -24,14 +24,14 @@ export const RoundItem = ({ round, index }) => {
         {index + 1}
       </div>
 
-      <div className="bg-surface rounded-2xl border border-line p-6 shadow-card hover:border-slate-300 transition">
+      <div className="bg-surface rounded-2xl border border-line p-4 sm:p-6 shadow-card hover:border-slate-300 transition min-w-0">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-100 gap-3 mb-4">
-          <div className="flex items-center space-x-3">
+          <div className="flex items-center space-x-3 min-w-0">
             <div className="sm:hidden w-8 h-8 rounded-lg bg-brand-50 border border-brand-200 text-brand-700 font-semibold flex items-center justify-center text-sm flex-shrink-0">
               {index + 1}
             </div>
-            <div>
-              <h4 className="text-[18px] font-semibold text-ink leading-snug">{label}</h4>
+            <div className="min-w-0 flex-1">
+              <h4 className="text-[17px] sm:text-[18px] font-semibold text-ink leading-snug break-words">{label}</h4>
               {round.duration && (
                 <div className="flex items-center text-[13px] text-ink-secondary mt-0.5">
                   <Clock className="w-3.5 h-3.5 mr-1.5 text-ink-muted" />
@@ -51,7 +51,7 @@ export const RoundItem = ({ round, index }) => {
 
         {/* Round Overview */}
         {round.description && (
-          <p className="text-[15px] text-ink leading-relaxed whitespace-pre-line mb-5">
+          <p className="text-[15px] text-ink leading-relaxed whitespace-pre-line break-words [overflow-wrap:anywhere] mb-5">
             {round.description}
           </p>
         )}
@@ -67,10 +67,10 @@ export const RoundItem = ({ round, index }) => {
               {round.questions.map((q, qIndex) => (
                 <li
                   key={qIndex}
-                  className="p-3.5 bg-slate-50 rounded-xl border border-line text-sm text-ink flex items-start space-x-2.5 leading-relaxed"
+                  className="p-3 sm:p-3.5 bg-slate-50 rounded-xl border border-line text-sm text-ink flex items-start space-x-2.5 leading-relaxed min-w-0"
                 >
-                  <span className="text-brand-600 font-bold select-none mt-0.5">•</span>
-                  <span className="flex-1">{q}</span>
+                  <span className="text-brand-600 font-bold select-none mt-0.5 flex-shrink-0">•</span>
+                  <span className="flex-1 min-w-0 break-words [overflow-wrap:anywhere]">{q}</span>
                 </li>
               ))}
             </ul>

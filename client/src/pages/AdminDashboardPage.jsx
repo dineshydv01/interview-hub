@@ -278,15 +278,15 @@ export const AdminDashboardPage = () => {
 
       {/* Header */}
       <div className="pb-6 border-b border-line">
-        <div className="flex items-center space-x-2.5">
+        <div className="flex items-start sm:items-center space-x-2.5 min-w-0">
           <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200/80 text-semantic-warning flex items-center justify-center flex-shrink-0">
             <ShieldCheck className="w-5 h-5" />
           </div>
-          <div>
-            <h1 className="text-[26px] sm:text-[32px] font-bold text-ink tracking-tight leading-tight">
+          <div className="min-w-0 flex-1">
+            <h1 className="text-[24px] sm:text-[32px] font-bold text-ink tracking-tight leading-tight break-words">
               Admin Moderation Portal
             </h1>
-            <p className="text-ink-secondary text-sm mt-0.5">
+            <p className="text-ink-secondary text-sm mt-0.5 break-words">
               Review student submissions, manage company profiles, and oversee user roles
             </p>
           </div>
@@ -294,43 +294,43 @@ export const AdminDashboardPage = () => {
       </div>
 
       {/* Stat Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-surface rounded-2xl border border-line p-5 shadow-card">
-          <span className="text-xs font-semibold text-amber-700 uppercase tracking-wider block mb-2">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="bg-surface rounded-2xl border border-line p-4 sm:p-5 shadow-card min-w-0">
+          <span className="text-[11px] sm:text-xs font-semibold text-amber-700 uppercase tracking-wider block mb-2 break-words">
             Pending Reviews
           </span>
-          <div className="flex items-center text-2xl sm:text-3xl font-bold text-semantic-warning tabular-nums">
-            <Clock className="w-6 h-6 mr-2.5" />
+          <div className="flex items-center text-xl sm:text-3xl font-bold text-semantic-warning tabular-nums">
+            <Clock className="w-5 h-5 sm:w-6 sm:h-6 mr-2 sm:mr-2.5 flex-shrink-0" />
             {loadingStats ? "—" : stats?.pendingReviews ?? 0}
           </div>
         </div>
 
-        <div className="bg-surface rounded-2xl border border-line p-5 shadow-card">
-          <span className="text-xs font-semibold text-emerald-700 uppercase tracking-wider block mb-2">
+        <div className="bg-surface rounded-2xl border border-line p-4 sm:p-5 shadow-card min-w-0">
+          <span className="text-[11px] sm:text-xs font-semibold text-emerald-700 uppercase tracking-wider block mb-2 break-words">
             Approved & Live
           </span>
-          <div className="flex items-center text-2xl sm:text-3xl font-bold text-semantic-success tabular-nums">
-            <CheckCircle2 className="w-6 h-6 mr-2.5" />
+          <div className="flex items-center text-xl sm:text-3xl font-bold text-semantic-success tabular-nums">
+            <CheckCircle2 className="w-5 h-5 sm:w-6 sm:h-6 mr-2 sm:mr-2.5 flex-shrink-0" />
             {loadingStats ? "—" : stats?.approvedReviews ?? 0}
           </div>
         </div>
 
-        <div className="bg-surface rounded-2xl border border-line p-5 shadow-card">
-          <span className="text-xs font-semibold text-ink-secondary uppercase tracking-wider block mb-2">
+        <div className="bg-surface rounded-2xl border border-line p-4 sm:p-5 shadow-card min-w-0">
+          <span className="text-[11px] sm:text-xs font-semibold text-ink-secondary uppercase tracking-wider block mb-2 break-words">
             Total Companies
           </span>
-          <div className="flex items-center text-2xl sm:text-3xl font-bold text-ink tabular-nums">
-            <Building2 className="w-6 h-6 mr-2.5 text-brand-600" />
+          <div className="flex items-center text-xl sm:text-3xl font-bold text-ink tabular-nums">
+            <Building2 className="w-5 h-5 sm:w-6 sm:h-6 mr-2 sm:mr-2.5 text-brand-600 flex-shrink-0" />
             {loadingStats ? "—" : stats?.totalCompanies ?? 0}
           </div>
         </div>
 
-        <div className="bg-surface rounded-2xl border border-line p-5 shadow-card">
-          <span className="text-xs font-semibold text-ink-secondary uppercase tracking-wider block mb-2">
+        <div className="bg-surface rounded-2xl border border-line p-4 sm:p-5 shadow-card min-w-0">
+          <span className="text-[11px] sm:text-xs font-semibold text-ink-secondary uppercase tracking-wider block mb-2 break-words">
             Registered Users
           </span>
-          <div className="flex items-center text-2xl sm:text-3xl font-bold text-ink tabular-nums">
-            <Users className="w-6 h-6 mr-2.5 text-accent-600" />
+          <div className="flex items-center text-xl sm:text-3xl font-bold text-ink tabular-nums">
+            <Users className="w-5 h-5 sm:w-6 sm:h-6 mr-2 sm:mr-2.5 text-accent-600 flex-shrink-0" />
             {loadingStats ? "—" : stats?.totalUsers ?? 0}
           </div>
         </div>
@@ -817,7 +817,7 @@ export const AdminDashboardPage = () => {
               {feedbacks.map((fb) => (
                 <article
                   key={fb._id}
-                  className="bg-surface rounded-2xl border border-line p-5 sm:p-6 shadow-card space-y-4"
+                  className="bg-surface rounded-2xl border border-line p-4 sm:p-6 shadow-card space-y-4 min-w-0"
                 >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
                     <div className="flex flex-wrap items-center gap-2.5">
@@ -860,12 +860,12 @@ export const AdminDashboardPage = () => {
                     </div>
                   </div>
 
-                  <p className="text-sm text-ink leading-relaxed whitespace-pre-line">
+                  <p className="text-sm text-ink leading-relaxed whitespace-pre-line break-words [overflow-wrap:anywhere]">
                     {fb.message}
                   </p>
 
                   {fb.suggestion && (
-                    <div className="p-3.5 bg-slate-50 rounded-xl border border-line text-xs text-ink-secondary">
+                    <div className="p-3.5 bg-slate-50 rounded-xl border border-line text-xs text-ink-secondary break-words [overflow-wrap:anywhere]">
                       <span className="font-semibold text-ink block mb-1">
                         Suggested Feature:
                       </span>

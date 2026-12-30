@@ -162,22 +162,22 @@ export const ExperienceDetailPage = () => {
       </div>
 
       {/* Main Experience Header Card */}
-      <section className="bg-surface rounded-2xl border border-line p-6 sm:p-8 shadow-card">
+      <section className="bg-surface rounded-2xl border border-line p-4 sm:p-8 shadow-card">
         <div className="flex flex-col sm:flex-row sm:items-start justify-between pb-6 border-b border-slate-100 gap-4">
-          <div className="flex items-start space-x-4">
+          <div className="flex items-start space-x-3.5 sm:space-x-4 min-w-0 flex-1">
             <CompanyLogo
               src={experience.company?.logo}
               name={experience.company?.name || "Company"}
               size="lg"
             />
-            <div>
+            <div className="min-w-0 flex-1">
               <Link
                 to={`/companies/${experience.company?.slug || ""}`}
-                className="text-sm font-medium text-brand-600 hover:text-brand-700 transition"
+                className="text-sm font-medium text-brand-600 hover:text-brand-700 transition break-words"
               >
                 {experience.company?.name || "Company"}
               </Link>
-              <h1 className="text-[26px] sm:text-[32px] font-bold text-ink tracking-tight leading-tight mt-0.5">
+              <h1 className="text-[24px] sm:text-[32px] font-bold text-ink tracking-tight leading-tight mt-0.5 break-words">
                 {experience.role}
               </h1>
             </div>
@@ -291,16 +291,16 @@ export const ExperienceDetailPage = () => {
 
       {/* Preparation Tips Callout */}
       {experience.tips && (
-        <section className="bg-amber-50/70 border border-amber-200/80 rounded-2xl p-6 sm:p-7">
-          <div className="flex items-start space-x-3.5">
+        <section className="bg-amber-50/70 border border-amber-200/80 rounded-2xl p-4 sm:p-7">
+          <div className="flex items-start space-x-3 sm:space-x-3.5">
             <div className="w-9 h-9 rounded-xl bg-semantic-warning text-white flex items-center justify-center flex-shrink-0 shadow-sm mt-0.5">
               <Lightbulb className="w-5 h-5" />
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-1.5 min-w-0 flex-1">
               <h2 className="text-lg font-semibold text-amber-950">
                 Candidate Preparation Tips
               </h2>
-              <p className="text-[15px] text-amber-950/90 leading-relaxed whitespace-pre-line">
+              <p className="text-[15px] text-amber-950/90 leading-relaxed whitespace-pre-line break-words [overflow-wrap:anywhere]">
                 {experience.tips}
               </p>
             </div>
